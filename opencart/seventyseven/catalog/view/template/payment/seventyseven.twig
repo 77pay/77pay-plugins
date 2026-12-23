@@ -1,0 +1,33 @@
+<div class="d-flex align-items-center gap-3 mb-3">
+  <img src="{{ logo }}" alt="77 Pay" style="height: 32px;"/>
+  <div>{{ text_description }}</div>
+</div>
+<div class="text-end">
+  <button type="button" id="button-confirm" class="btn btn-primary">{{ button_confirm }}</button>
+</div>
+<script type="text/javascript"><!--
+$('#button-confirm').on('click', function () {
+    $.ajax({
+        url: 'index.php?route=extension/seventyseven/payment/seventyseven.confirm&language={{ language }}',
+        dataType: 'json',
+        beforeSend: function () {
+            $('#button-confirm').button('loading');
+        },
+        complete: function () {
+            $('#button-confirm').button('reset');
+        },
+        success: function (json) {
+            if (json['error']) {
+                $('#alert').prepend('<div class="alert alert-danger alert-dismissible"><i class="fa-solid fa-circle-exclamation"></i> ' + json['error'] + ' <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>');
+            }
+
+            if (json['redirect']) {
+                location = json['redirect'];
+            }
+        },
+        error: function (xhr, ajaxOptions, thrownError) {
+            console.log(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+        }
+    });
+});
+//--></script>

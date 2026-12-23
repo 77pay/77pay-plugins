@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <payment>
+            <pay77>
+                <active>0</active>
+                <model>Pay77Facade</model>
+                <title>77 Pay (cryptocurrency)</title>
+                <description>Pay with USDT, BTC, TON and other cryptocurrencies. You will be redirected to the 77 Pay payment page.</description>
+                <api_base_url>https://77.me/api</api_base_url>
+                <api_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <expiration_time>30</expiration_time>
+                <expired_action>cancel</expired_action>
+                <failed_action>cancel</failed_action>
+                <mismatch_action>hold</mismatch_action>
+                <payment_action>initialize</payment_action>
+                <can_initialize>1</can_initialize>
+                <is_gateway>0</is_gateway>
+                <is_offline>0</is_offline>
+                <can_use_checkout>1</can_use_checkout>
+                <can_use_internal>0</can_use_internal>
+                <can_order>0</can_order>
+                <can_authorize>0</can_authorize>
+                <can_capture>0</can_capture>
+                <can_refund>0</can_refund>
+                <can_void>0</can_void>
+                <allowspecific>0</allowspecific>
+                <sort_order>10</sort_order>
+                <debug>0</debug>
+            </pay77>
+        </payment>
+    </default>
+</config>

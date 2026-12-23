@@ -1,0 +1,28 @@
+{
+    "pay77_invoice": {
+        "column": {
+            "entity_id": true,
+            "order_id": true,
+            "increment_id": true,
+            "token": true,
+            "uid": true,
+            "invoice_id": true,
+            "payment_url": true,
+            "expected_amount": true,
+            "expected_currency": true,
+            "last_status": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "PAY77_INVOICE_ORDER_ID": true,
+            "PAY77_INVOICE_UID": true,
+            "PAY77_INVOICE_TOKEN": true,
+            "PAY77_INVOICE_LAST_STATUS_CREATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "PAY77_INVOICE_ORDER_ID_SALES_ORDER_ENTITY_ID": true
+        }
+    }
+}

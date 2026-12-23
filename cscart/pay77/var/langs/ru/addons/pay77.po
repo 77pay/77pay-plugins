@@ -1,0 +1,185 @@
+msgid ""
+msgstr "Project-Id-Version: tygh\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: Russian\n"
+"Language: ru_RU"
+
+msgctxt "Addons::name::pay77"
+msgid "77 Pay"
+msgstr "77 Pay"
+
+msgctxt "Addons::description::pay77"
+msgid "Accept cryptocurrency payments through 77 Pay invoices."
+msgstr "Приём оплаты криптовалютой через счета 77 Pay."
+
+msgctxt "Languages::processor_description_pay77"
+msgid "77 Pay: cryptocurrency invoices"
+msgstr "77 Pay: оплата криптовалютой"
+
+msgctxt "Languages::pay77.api_key"
+msgid "API key"
+msgstr "API-ключ"
+
+msgctxt "Languages::pay77.api_key_tip"
+msgid "API key of an approved 77 Pay merchant account."
+msgstr "API-ключ одобренного мерчант-аккаунта 77 Pay."
+
+msgctxt "Languages::pay77.api_base_url"
+msgid "API base URL"
+msgstr "Базовый URL API"
+
+msgctxt "Languages::pay77.api_base_url_tip"
+msgid "Change only if 77 Pay support asked you to use another endpoint, for example a staging environment."
+msgstr "Меняйте только по просьбе поддержки 77 Pay, например для тестового окружения."
+
+msgctxt "Languages::pay77.public_key"
+msgid "Webhook public key (PEM)"
+msgstr "Публичный ключ вебхука (PEM)"
+
+msgctxt "Languages::pay77.public_key_tip"
+msgid "Optional. Used to verify the RSA-SHA256 webhook signature. The invoice is re-read from the API in any case."
+msgstr "Необязательно. Используется для проверки подписи RSA-SHA256 вебхука. Счёт в любом случае перечитывается из API."
+
+msgctxt "Languages::pay77.accepted_crypto"
+msgid "Accepted cryptocurrencies"
+msgstr "Принимаемые криптовалюты"
+
+msgctxt "Languages::pay77.accepted_crypto_tip"
+msgid "Comma-separated tickers, for example USDT,TON,BTC. Leave empty to accept every cryptocurrency enabled for the merchant account."
+msgstr "Тикеры через запятую, например USDT,TON,BTC. Пусто — все криптовалюты, включённые для мерчант-аккаунта."
+
+msgctxt "Languages::pay77.expiration_time"
+msgid "Invoice lifetime, minutes"
+msgstr "Время жизни счёта, минут"
+
+msgctxt "Languages::pay77.expiration_time_tip"
+msgid "5 to 1440 minutes."
+msgstr "От 5 до 1440 минут."
+
+msgctxt "Languages::pay77.currency"
+msgid "Invoice currency"
+msgstr "Валюта счёта"
+
+msgctxt "Languages::pay77.currency_primary"
+msgid "Primary currency of the store"
+msgstr "Основная валюта магазина"
+
+msgctxt "Languages::pay77.currency_tip"
+msgid "The order total is converted with the CS-Cart exchange rate when another currency is selected."
+msgstr "При выборе другой валюты сумма заказа пересчитывается по курсу CS-Cart."
+
+msgctxt "Languages::pay77.status_pending"
+msgid "Order status while waiting for the payment"
+msgstr "Статус заказа в ожидании оплаты"
+
+msgctxt "Languages::pay77.status_pending_tip"
+msgid "Set right after the invoice is created."
+msgstr "Ставится сразу после создания счёта."
+
+msgctxt "Languages::pay77.status_paid"
+msgid "Order status for a paid invoice"
+msgstr "Статус заказа для оплаченного счёта"
+
+msgctxt "Languages::pay77.status_paid_tip"
+msgid "Set when the API reports the invoice as paid with the expected amount and currency."
+msgstr "Ставится, когда API сообщает об оплате счёта на ожидаемую сумму в ожидаемой валюте."
+
+msgctxt "Languages::pay77.status_expired"
+msgid "Order status for an expired invoice"
+msgstr "Статус заказа для просроченного счёта"
+
+msgctxt "Languages::pay77.status_expired_tip"
+msgid "Applied only while the order is still in the waiting status."
+msgstr "Применяется, только пока заказ ещё в статусе ожидания."
+
+msgctxt "Languages::pay77.status_failed"
+msgid "Order status for a failed invoice"
+msgstr "Статус заказа для счёта с ошибкой"
+
+msgctxt "Languages::pay77.status_failed_tip"
+msgid "Applied only while the order is still in the waiting status, and when the invoice cannot be created."
+msgstr "Применяется, пока заказ в статусе ожидания, а также если счёт не удалось создать."
+
+msgctxt "Languages::pay77.status_mismatch"
+msgid "Order status when the paid amount does not match"
+msgstr "Статус заказа при несовпадении суммы"
+
+msgctxt "Languages::pay77.status_mismatch_tip"
+msgid "A paid invoice whose amount or currency differs from the order is never marked as paid automatically. The difference is written to the order payment information."
+msgstr "Оплаченный счёт с суммой или валютой, не совпадающей с заказом, никогда не отмечается оплаченным автоматически. Расхождение записывается в платёжную информацию заказа."
+
+msgctxt "Languages::pay77.cron_token"
+msgid "Cron token"
+msgstr "Токен крона"
+
+msgctxt "Languages::pay77.cron_token_tip"
+msgid "Any long random string. It protects the cron URL that re-checks pending invoices. Save the payment method to see the final URL below."
+msgstr "Любая длинная случайная строка. Защищает URL крона, который перепроверяет незакрытые счета. Сохраните способ оплаты, чтобы увидеть итоговый URL ниже."
+
+msgctxt "Languages::pay77.debug"
+msgid "Debug log"
+msgstr "Отладочный журнал"
+
+msgctxt "Languages::pay77.debug_tip"
+msgid "Writes API requests and webhooks to var/log/pay77.log. Errors are always logged."
+msgstr "Пишет запросы к API и вебхуки в var/log/pay77.log. Ошибки пишутся всегда."
+
+msgctxt "Languages::pay77.endpoints"
+msgid "Endpoints"
+msgstr "Адреса"
+
+msgctxt "Languages::pay77.webhook_url"
+msgid "Webhook URL"
+msgstr "URL вебхука"
+
+msgctxt "Languages::pay77.cron_url"
+msgid "Cron URL"
+msgstr "URL крона"
+
+msgctxt "Languages::pay77.endpoints_tip"
+msgid "Set the webhook URL in the merchant account settings of your 77 Pay dashboard. Call the cron URL every 5 to 15 minutes from the hosting cron."
+msgstr "Укажите URL вебхука в настройках мерчант-аккаунта в кабинете 77 Pay. URL крона вызывайте каждые 5–15 минут из cron хостинга."
+
+msgctxt "Languages::pay77.not_configured"
+msgid "77 Pay is not configured: the API key is missing."
+msgstr "77 Pay не настроен: не указан API-ключ."
+
+msgctxt "Languages::pay77.amount_incorrect"
+msgid "The order total must be greater than zero to pay with 77 Pay."
+msgstr "Для оплаты через 77 Pay сумма заказа должна быть больше нуля."
+
+msgctxt "Languages::pay77.unexpected_response"
+msgid "unexpected response from 77 Pay"
+msgstr "неожиданный ответ от 77 Pay"
+
+msgctxt "Languages::pay77.invoice_failed"
+msgid "77 Pay could not create the invoice: [reason]"
+msgstr "77 Pay не смог создать счёт: [reason]"
+
+msgctxt "Languages::pay77.payment_received"
+msgid "Payment received. Thank you!"
+msgstr "Оплата получена. Спасибо!"
+
+msgctxt "Languages::pay77.payment_failed"
+msgid "The 77 Pay payment was not completed. You can pay the order again."
+msgstr "Оплата через 77 Pay не завершена. Вы можете оплатить заказ заново."
+
+msgctxt "Languages::pay77.payment_pending"
+msgid "Your payment is being confirmed. The order will be updated as soon as 77 Pay confirms it."
+msgstr "Платёж подтверждается. Заказ обновится, как только 77 Pay его подтвердит."
+
+msgctxt "Languages::pay77.comment_created"
+msgid "77 Pay invoice [invoice] created for [amount] [currency]."
+msgstr "Создан счёт 77 Pay [invoice] на [amount] [currency]."
+
+msgctxt "Languages::pay77.comment_paid"
+msgid "77 Pay invoice [invoice] paid: [received] received."
+msgstr "Счёт 77 Pay [invoice] оплачен: получено [received]."
+
+msgctxt "Languages::pay77.comment_expired"
+msgid "77 Pay invoice [invoice] expired before it was paid."
+msgstr "Счёт 77 Pay [invoice] просрочен до оплаты."
+
+msgctxt "Languages::pay77.comment_failed"
+msgid "77 Pay invoice [invoice] failed with status \"[status]\"."
+msgstr "Счёт 77 Pay [invoice] завершился со статусом «[status]»."

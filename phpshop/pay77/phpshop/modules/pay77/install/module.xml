@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<module>
+    <version>1.0.0</version>
+    <name>77 Pay</name>
+    <description>Приём оплаты криптовалютой через счета 77 Pay: USDT, BTC, TON и другие монеты.</description>
+    <category>payment</category>
+    <faqlink>https://77.me</faqlink>
+    <adminmenu>
+        <title>77 Pay</title>
+        <capability>true</capability>
+        <podmenu>
+            <podmenu_name>Журнал операций</podmenu_name>
+            <podmenu_action>dir.pay77</podmenu_action>
+        </podmenu>
+    </adminmenu>
+</module>

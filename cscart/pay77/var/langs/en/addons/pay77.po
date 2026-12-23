@@ -1,0 +1,185 @@
+msgid ""
+msgstr "Project-Id-Version: tygh\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: English\n"
+"Language: en_US"
+
+msgctxt "Addons::name::pay77"
+msgid "77 Pay"
+msgstr "77 Pay"
+
+msgctxt "Addons::description::pay77"
+msgid "Accept cryptocurrency payments through 77 Pay invoices."
+msgstr "Accept cryptocurrency payments through 77 Pay invoices."
+
+msgctxt "Languages::processor_description_pay77"
+msgid "77 Pay: cryptocurrency invoices"
+msgstr "77 Pay: cryptocurrency invoices"
+
+msgctxt "Languages::pay77.api_key"
+msgid "API key"
+msgstr "API key"
+
+msgctxt "Languages::pay77.api_key_tip"
+msgid "API key of an approved 77 Pay merchant account."
+msgstr "API key of an approved 77 Pay merchant account."
+
+msgctxt "Languages::pay77.api_base_url"
+msgid "API base URL"
+msgstr "API base URL"
+
+msgctxt "Languages::pay77.api_base_url_tip"
+msgid "Change only if 77 Pay support asked you to use another endpoint, for example a staging environment."
+msgstr "Change only if 77 Pay support asked you to use another endpoint, for example a staging environment."
+
+msgctxt "Languages::pay77.public_key"
+msgid "Webhook public key (PEM)"
+msgstr "Webhook public key (PEM)"
+
+msgctxt "Languages::pay77.public_key_tip"
+msgid "Optional. Used to verify the RSA-SHA256 webhook signature. The invoice is re-read from the API in any case."
+msgstr "Optional. Used to verify the RSA-SHA256 webhook signature. The invoice is re-read from the API in any case."
+
+msgctxt "Languages::pay77.accepted_crypto"
+msgid "Accepted cryptocurrencies"
+msgstr "Accepted cryptocurrencies"
+
+msgctxt "Languages::pay77.accepted_crypto_tip"
+msgid "Comma-separated tickers, for example USDT,TON,BTC. Leave empty to accept every cryptocurrency enabled for the merchant account."
+msgstr "Comma-separated tickers, for example USDT,TON,BTC. Leave empty to accept every cryptocurrency enabled for the merchant account."
+
+msgctxt "Languages::pay77.expiration_time"
+msgid "Invoice lifetime, minutes"
+msgstr "Invoice lifetime, minutes"
+
+msgctxt "Languages::pay77.expiration_time_tip"
+msgid "5 to 1440 minutes."
+msgstr "5 to 1440 minutes."
+
+msgctxt "Languages::pay77.currency"
+msgid "Invoice currency"
+msgstr "Invoice currency"
+
+msgctxt "Languages::pay77.currency_primary"
+msgid "Primary currency of the store"
+msgstr "Primary currency of the store"
+
+msgctxt "Languages::pay77.currency_tip"
+msgid "The order total is converted with the CS-Cart exchange rate when another currency is selected."
+msgstr "The order total is converted with the CS-Cart exchange rate when another currency is selected."
+
+msgctxt "Languages::pay77.status_pending"
+msgid "Order status while waiting for the payment"
+msgstr "Order status while waiting for the payment"
+
+msgctxt "Languages::pay77.status_pending_tip"
+msgid "Set right after the invoice is created."
+msgstr "Set right after the invoice is created."
+
+msgctxt "Languages::pay77.status_paid"
+msgid "Order status for a paid invoice"
+msgstr "Order status for a paid invoice"
+
+msgctxt "Languages::pay77.status_paid_tip"
+msgid "Set when the API reports the invoice as paid with the expected amount and currency."
+msgstr "Set when the API reports the invoice as paid with the expected amount and currency."
+
+msgctxt "Languages::pay77.status_expired"
+msgid "Order status for an expired invoice"
+msgstr "Order status for an expired invoice"
+
+msgctxt "Languages::pay77.status_expired_tip"
+msgid "Applied only while the order is still in the waiting status."
+msgstr "Applied only while the order is still in the waiting status."
+
+msgctxt "Languages::pay77.status_failed"
+msgid "Order status for a failed invoice"
+msgstr "Order status for a failed invoice"
+
+msgctxt "Languages::pay77.status_failed_tip"
+msgid "Applied only while the order is still in the waiting status, and when the invoice cannot be created."
+msgstr "Applied only while the order is still in the waiting status, and when the invoice cannot be created."
+
+msgctxt "Languages::pay77.status_mismatch"
+msgid "Order status when the paid amount does not match"
+msgstr "Order status when the paid amount does not match"
+
+msgctxt "Languages::pay77.status_mismatch_tip"
+msgid "A paid invoice whose amount or currency differs from the order is never marked as paid automatically. The difference is written to the order payment information."
+msgstr "A paid invoice whose amount or currency differs from the order is never marked as paid automatically. The difference is written to the order payment information."
+
+msgctxt "Languages::pay77.cron_token"
+msgid "Cron token"
+msgstr "Cron token"
+
+msgctxt "Languages::pay77.cron_token_tip"
+msgid "Any long random string. It protects the cron URL that re-checks pending invoices. Save the payment method to see the final URL below."
+msgstr "Any long random string. It protects the cron URL that re-checks pending invoices. Save the payment method to see the final URL below."
+
+msgctxt "Languages::pay77.debug"
+msgid "Debug log"
+msgstr "Debug log"
+
+msgctxt "Languages::pay77.debug_tip"
+msgid "Writes API requests and webhooks to var/log/pay77.log. Errors are always logged."
+msgstr "Writes API requests and webhooks to var/log/pay77.log. Errors are always logged."
+
+msgctxt "Languages::pay77.endpoints"
+msgid "Endpoints"
+msgstr "Endpoints"
+
+msgctxt "Languages::pay77.webhook_url"
+msgid "Webhook URL"
+msgstr "Webhook URL"
+
+msgctxt "Languages::pay77.cron_url"
+msgid "Cron URL"
+msgstr "Cron URL"
+
+msgctxt "Languages::pay77.endpoints_tip"
+msgid "Set the webhook URL in the merchant account settings of your 77 Pay dashboard. Call the cron URL every 5 to 15 minutes from the hosting cron."
+msgstr "Set the webhook URL in the merchant account settings of your 77 Pay dashboard. Call the cron URL every 5 to 15 minutes from the hosting cron."
+
+msgctxt "Languages::pay77.not_configured"
+msgid "77 Pay is not configured: the API key is missing."
+msgstr "77 Pay is not configured: the API key is missing."
+
+msgctxt "Languages::pay77.amount_incorrect"
+msgid "The order total must be greater than zero to pay with 77 Pay."
+msgstr "The order total must be greater than zero to pay with 77 Pay."
+
+msgctxt "Languages::pay77.unexpected_response"
+msgid "unexpected response from 77 Pay"
+msgstr "unexpected response from 77 Pay"
+
+msgctxt "Languages::pay77.invoice_failed"
+msgid "77 Pay could not create the invoice: [reason]"
+msgstr "77 Pay could not create the invoice: [reason]"
+
+msgctxt "Languages::pay77.payment_received"
+msgid "Payment received. Thank you!"
+msgstr "Payment received. Thank you!"
+
+msgctxt "Languages::pay77.payment_failed"
+msgid "The 77 Pay payment was not completed. You can pay the order again."
+msgstr "The 77 Pay payment was not completed. You can pay the order again."
+
+msgctxt "Languages::pay77.payment_pending"
+msgid "Your payment is being confirmed. The order will be updated as soon as 77 Pay confirms it."
+msgstr "Your payment is being confirmed. The order will be updated as soon as 77 Pay confirms it."
+
+msgctxt "Languages::pay77.comment_created"
+msgid "77 Pay invoice [invoice] created for [amount] [currency]."
+msgstr "77 Pay invoice [invoice] created for [amount] [currency]."
+
+msgctxt "Languages::pay77.comment_paid"
+msgid "77 Pay invoice [invoice] paid: [received] received."
+msgstr "77 Pay invoice [invoice] paid: [received] received."
+
+msgctxt "Languages::pay77.comment_expired"
+msgid "77 Pay invoice [invoice] expired before it was paid."
+msgstr "77 Pay invoice [invoice] expired before it was paid."
+
+msgctxt "Languages::pay77.comment_failed"
+msgid "77 Pay invoice [invoice] failed with status \"[status]\"."
+msgstr "77 Pay invoice [invoice] failed with status \"[status]\"."

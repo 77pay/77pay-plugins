@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<extension version="3.10" type="plugin" group="vmpayment" method="upgrade">
+    <name>VMPAYMENT_PAY77</name>
+    <creationDate>September 2026</creationDate>
+    <author>77</author>
+    <authorUrl>https://77.me</authorUrl>
+    <copyright>Copyright (C) 2026 77. All rights reserved.</copyright>
+    <license>http://www.gnu.org/licenses/gpl-2.0.html GNU/GPL</license>
+    <version>1.0.0</version>
+    <description>VMPAYMENT_PAY77_XML_DESCRIPTION</description>
+    <scriptfile>pay77.script.php</scriptfile>
+
+    <files>
+        <filename plugin="pay77">pay77.php</filename>
+        <filename>pay77.script.php</filename>
+        <folder>pay77</folder>
+        <folder>language</folder>
+    </files>
+
+    <vmconfig>
+        <fields name="params">
+            <fieldset name="pay77" addfieldpath="/plugins/vmpayment/pay77/pay77/fields">
+                <field name="checkConditionsCore" value="1" default="1" type="hidden"/>
+                <field type="vmtitle" default="VMPAYMENT_PAY77_ACCOUNT_SECTION" addfieldpath="/administrator/components/com_virtuemart/fields"/>
+                <field name="api_key" type="password" size="60" default="" label="VMPAYMENT_PAY77_API_KEY" description="VMPAYMENT_PAY77_API_KEY_TIP"/>
+                <field name="api_base_url" type="text" size="60" default="https://77.me/api" label="VMPAYMENT_PAY77_API_BASE_URL" description="VMPAYMENT_PAY77_API_BASE_URL_TIP"/>
+                <field name="public_key" type="textarea" cols="60" rows="6" default="" label="VMPAYMENT_PAY77_PUBLIC_KEY" description="VMPAYMENT_PAY77_PUBLIC_KEY_TIP"/>
+                <field name="accepted_crypto" type="pay77crypto" multiple="true" default="" label="VMPAYMENT_PAY77_ACCEPTED_CRYPTO" description="VMPAYMENT_PAY77_ACCEPTED_CRYPTO_TIP"/>
+                <field name="expiration_time" type="text" size="5" default="30" label="VMPAYMENT_PAY77_EXPIRATION_TIME" description="VMPAYMENT_PAY77_EXPIRATION_TIME_TIP"/>
+                <field name="cron_token" type="text" size="60" default="" label="VMPAYMENT_PAY77_CRON_TOKEN" description="VMPAYMENT_PAY77_CRON_TOKEN_TIP"/>
+                <field name="endpoints" type="pay77urls" label="VMPAYMENT_PAY77_ENDPOINTS" description="VMPAYMENT_PAY77_ENDPOINTS_TIP"/>
+                <field name="debug" type="radio" default="0" label="VMPAYMENT_PAY77_DEBUG" description="VMPAYMENT_PAY77_DEBUG_TIP">
+                    <option value="0">COM_VIRTUEMART_NO</option>
+                    <option value="1">COM_VIRTUEMART_YES</option>
+                </field>
+
+                <field type="vmtitle" default="VMPAYMENT_PAY77_STATUS_SECTION"/>
+                <field name="status_pending" type="vmorderstate" scope="com_virtuemart" default="P" label="VMPAYMENT_PAY77_STATUS_PENDING" description="VMPAYMENT_PAY77_STATUS_PENDING_TIP"/>
+                <field name="status_success" type="vmorderstate" scope="com_virtuemart" default="C" label="VMPAYMENT_PAY77_STATUS_SUCCESS" description="VMPAYMENT_PAY77_STATUS_SUCCESS_TIP"/>
+                <field name="status_expired" type="vmorderstate" scope="com_virtuemart" default="X" label="VMPAYMENT_PAY77_STATUS_EXPIRED" description="VMPAYMENT_PAY77_STATUS_EXPIRED_TIP"/>
+                <field name="status_failed" type="vmorderstate" scope="com_virtuemart" default="X" label="VMPAYMENT_PAY77_STATUS_FAILED" description="VMPAYMENT_PAY77_STATUS_FAILED_TIP"/>
+                <field name="status_mismatch" type="vmorderstate" scope="com_virtuemart" default="P" label="VMPAYMENT_PAY77_STATUS_MISMATCH" description="VMPAYMENT_PAY77_STATUS_MISMATCH_TIP"/>
+
+                <field type="vmtitle" default="VMPAYMENT_PAY77_CURRENCY_SECTION"/>
+                <field name="payment_currency" type="vmacceptedcurrency" default="" label="VMPAYMENT_PAY77_CURRENCY" description="VMPAYMENT_PAY77_CURRENCY_TIP"/>
+                <field name="email_currency" type="list" default="vendor" label="VMPAYMENT_PAY77_EMAIL_CURRENCY" description="VMPAYMENT_PAY77_EMAIL_CURRENCY_TIP">
+                    <option value="vendor">VMPAYMENT_PAY77_EMAIL_CURRENCY_VENDOR</option>
+                    <option value="payment">VMPAYMENT_PAY77_EMAIL_CURRENCY_PAYMENT</option>
+                </field>
+
+                <field type="vmtitle" default="VMPAYMENT_PAY77_TEMPLATE_SECTION"/>
+                <field name="payment_logos" type="vmfiles" multiple="true" directory="/images/virtuemart/payment" hide_none="1" size="40" default="pay77.png" label="VMPAYMENT_PAY77_LOGOS" description="VMPAYMENT_PAY77_LOGOS_TIP"/>
+                <field name="payment_info" type="textarea" cols="35" rows="4" default="" label="VMPAYMENT_PAY77_PAYMENT_INFO" description="VMPAYMENT_PAY77_PAYMENT_INFO_TIP"/>
+
+                <field type="vmtitle" default="VMPAYMENT_PAY77_RESTRICTIONS_SECTION"/>
+                <field name="countries" multiple="true" type="vmcountries" scope="com_virtuemart" default="" label="VMPAYMENT_PAY77_COUNTRIES" description="VMPAYMENT_PAY77_COUNTRIES_TIP"/>
+                <field name="min_amount" type="text" label="VMPAYMENT_PAY77_MIN_AMOUNT" description="VMPAYMENT_PAY77_MIN_AMOUNT_TIP"/>
+                <field name="max_amount" type="text" label="VMPAYMENT_PAY77_MAX_AMOUNT" description="VMPAYMENT_PAY77_MAX_AMOUNT_TIP"/>
+
+                <field type="vmtitle" default="VMPAYMENT_PAY77_FEE_SECTION"/>
+                <field name="cost_per_transaction" type="text" label="VMPAYMENT_PAY77_COST_PER_TRANSACTION" description="VMPAYMENT_PAY77_COST_PER_TRANSACTION_TIP"/>
+                <field name="cost_min_transaction" type="text" label="VMPAYMENT_PAY77_COST_MIN_TRANSACTION" description="VMPAYMENT_PAY77_COST_MIN_TRANSACTION_TIP"/>
+                <field name="cost_percent_total" type="text" label="VMPAYMENT_PAY77_COST_PERCENT_TOTAL" description="VMPAYMENT_PAY77_COST_PERCENT_TOTAL_TIP"/>
+                <field name="tax_id" type="vmtaxes" scope="com_virtuemart" label="VMPAYMENT_PAY77_TAX" description="VMPAYMENT_PAY77_TAX_TIP"/>
+            </fieldset>
+        </fields>
+    </vmconfig>
+</extension>

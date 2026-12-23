@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<addon scheme="3.0">
+    <id>pay77</id>
+    <version>1.0.0</version>
+    <priority>4100</priority>
+    <status>active</status>
+    <default_language>en</default_language>
+    <compatibility>
+        <core_version>
+            <min>4.10.1</min>
+        </core_version>
+    </compatibility>
+    <functions>
+        <item for="install">fn_pay77_install</item>
+        <item for="uninstall">fn_pay77_uninstall</item>
+    </functions>
+    <authors>
+        <author>
+            <name>77</name>
+            <url>https://77.me</url>
+        </author>
+    </authors>
+    <supplier>77</supplier>
+</addon>

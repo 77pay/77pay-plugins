@@ -1,0 +1,171 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: 77 Pay for WooCommerce 1.0.0\n"
+"Language: ru_RU\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"X-Domain: 77pay-for-woocommerce\n"
+
+msgid "77 Pay"
+msgstr "77 Pay"
+
+msgid "77 Pay API responded with HTTP %d."
+msgstr "API 77 Pay ответил кодом HTTP %d."
+
+msgid "77 Pay API returned an unexpected response."
+msgstr "API 77 Pay вернул неожиданный ответ."
+
+msgid "77 Pay connection check failed: %s"
+msgstr "Проверка соединения с 77 Pay не пройдена: %s"
+
+msgid "77 Pay connection check passed."
+msgstr "Проверка соединения с 77 Pay пройдена."
+
+msgid "77 Pay for WooCommerce requires WooCommerce to be installed and active."
+msgstr "Для работы 77 Pay for WooCommerce требуется установленный и активный WooCommerce."
+
+msgid "77 Pay invoice %1$s created for %2$s %3$s."
+msgstr "Счёт 77 Pay %1$s создан на сумму %2$s %3$s."
+
+msgid "77 Pay invoice %1$s failed with status \"%2$s\"."
+msgstr "Счёт 77 Pay %1$s завершился со статусом «%2$s»."
+
+msgid "77 Pay invoice %1$s paid: %2$s %3$s received."
+msgstr "Счёт 77 Pay %1$s оплачен: получено %2$s %3$s."
+
+msgid "77 Pay invoice %1$s status changed to \"%2$s\"."
+msgstr "Статус счёта 77 Pay %1$s изменён на «%2$s»."
+
+msgid "77 Pay invoice %s expired before it was paid."
+msgstr "Срок действия счёта 77 Pay %s истёк до оплаты."
+
+msgid "77 Pay invoice amount does not match the order: expected %1$s %2$s, invoice has %3$s %4$s. Review the payment manually."
+msgstr "Сумма счёта 77 Pay не совпадает с заказом: ожидалось %1$s %2$s, в счёте %3$s %4$s. Проверьте оплату вручную."
+
+msgid "77 Pay invoice was not found."
+msgstr "Счёт 77 Pay не найден."
+
+msgid "77 Pay rejected the API key. Check the key in the gateway settings."
+msgstr "77 Pay отклонил API-ключ. Проверьте ключ в настройках платёжного метода."
+
+msgid "API base URL"
+msgstr "Базовый URL API"
+
+msgid "API credentials"
+msgstr "Доступ к API"
+
+msgid "API key"
+msgstr "API-ключ"
+
+msgid "Accept cryptocurrency payments through 77 Pay invoices. Customers are redirected to the 77 Pay payment page and returned to the store after the payment."
+msgstr "Приём оплаты криптовалютой через счета 77 Pay. Покупатель переходит на страницу оплаты 77 Pay и возвращается в магазин после оплаты."
+
+msgid "Accepted cryptocurrencies"
+msgstr "Принимаемые криптовалюты"
+
+msgid "Change only if 77 Pay support asked you to use another endpoint, for example a staging environment."
+msgstr "Меняйте только по просьбе поддержки 77 Pay, например для тестового окружения."
+
+msgid "Completed"
+msgstr "Выполнен"
+
+msgid "Cryptocurrencies the customer may pay with. Leave empty to accept every cryptocurrency available in 77 Pay."
+msgstr "Криптовалюты, которыми может заплатить покупатель. Оставьте пустым, чтобы принимать все доступные в 77 Pay."
+
+msgid "Cryptocurrency (77 Pay)"
+msgstr "Криптовалюта (77 Pay)"
+
+msgid "Debug log"
+msgstr "Отладочный лог"
+
+msgid "Description"
+msgstr "Описание"
+
+msgid "Enable 77 Pay"
+msgstr "Включить 77 Pay"
+
+msgid "Enable/Disable"
+msgstr "Включить/выключить"
+
+msgid "Every five minutes (77 Pay)"
+msgstr "Каждые пять минут (77 Pay)"
+
+msgid "How long the customer has to pay after opening the payment page. Expired invoices cancel the order."
+msgstr "Сколько времени есть у покупателя на оплату после открытия страницы оплаты. Просроченный счёт отменяет заказ."
+
+msgid "Invoice"
+msgstr "Счёт"
+
+msgid "Invoice lifetime (minutes)"
+msgstr "Время жизни счёта (минуты)"
+
+msgid "Last known status"
+msgstr "Последний известный статус"
+
+msgid "Log API requests and webhooks"
+msgstr "Записывать запросы к API и вебхуки"
+
+msgid "Logs are written to WooCommerce > Status > Logs with the source %s."
+msgstr "Логи пишутся в WooCommerce > Статус > Журналы с источником %s."
+
+msgid "Merchant account API key. It starts with \"mck_\" and is shown only once when generated."
+msgstr "API-ключ мерчант-аккаунта. Начинается с «mck_» и показывается один раз при генерации."
+
+msgid "Open the payment page"
+msgstr "Открыть страницу оплаты"
+
+msgid "Open your merchant account in the 77 Pay dashboard, generate an API key and paste it below. The merchant account has to be approved before invoices can be created."
+msgstr "Откройте мерчант-аккаунт в кабинете 77 Pay, сгенерируйте API-ключ и вставьте его ниже. Аккаунт должен быть одобрен, иначе счета создать нельзя."
+
+msgid "Optional. Download the public key of the merchant account and paste it here to verify webhook signatures. Order status is always confirmed through the API, so the store stays safe even without the key."
+msgstr "Необязательно. Скачайте публичный ключ мерчант-аккаунта и вставьте сюда для проверки подписи вебхуков. Статус заказа всегда подтверждается через API, поэтому магазин защищён и без ключа."
+
+msgid "Order %1$s at %2$s"
+msgstr "Заказ %1$s в %2$s"
+
+msgid "Order status after payment"
+msgstr "Статус заказа после оплаты"
+
+msgid "Pay with USDT, BTC, TON and other cryptocurrencies. You will be redirected to the 77 Pay payment page."
+msgstr "Оплата USDT, BTC, TON и другими криптовалютами. Вы будете перенаправлены на страницу оплаты 77 Pay."
+
+msgid "Payment method description shown to customers at checkout."
+msgstr "Описание способа оплаты, которое видит покупатель при оформлении заказа."
+
+msgid "Payment method name shown to customers at checkout."
+msgstr "Название способа оплаты, которое видит покупатель при оформлении заказа."
+
+msgid "Payment options"
+msgstr "Параметры оплаты"
+
+msgid "Processing (default WooCommerce behaviour)"
+msgstr "В обработке (поведение WooCommerce по умолчанию)"
+
+msgid "Set the webhook URL of the merchant account in the 77 Pay dashboard to %s. Pending orders are also re-checked every five minutes in case the webhook cannot reach your store."
+msgstr "Укажите в кабинете 77 Pay URL вебхука мерчант-аккаунта: %s. Ожидающие заказы дополнительно проверяются каждые пять минут на случай, если вебхук не доходит до магазина."
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Status the order gets once 77 Pay reports the invoice as paid."
+msgstr "Статус, который получает заказ, когда 77 Pay сообщает об оплате счёта."
+
+msgid "The order has no 77 Pay invoice attached."
+msgstr "К заказу не привязан счёт 77 Pay."
+
+msgid "Title"
+msgstr "Название"
+
+msgid "We could not start the 77 Pay payment. Please try again or choose another payment method."
+msgstr "Не удалось начать оплату через 77 Pay. Попробуйте ещё раз или выберите другой способ оплаты."
+
+msgid "Webhook"
+msgstr "Вебхук"
+
+msgid "Webhook public key (PEM)"
+msgstr "Публичный ключ вебхука (PEM)"
+
+msgid "Your 77 Pay payment is being confirmed. The order will be updated automatically once the payment is received."
+msgstr "Ваша оплата через 77 Pay подтверждается. Заказ обновится автоматически, как только платёж будет получен."
