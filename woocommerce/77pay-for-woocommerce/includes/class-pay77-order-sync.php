@@ -148,14 +148,17 @@ class Pay77_Order_Sync {
 			self::complete_payment( $order, $invoice, $invoice_id, $gateway );
 		} elseif ( in_array( $status, self::EXPIRED_STATUSES, true ) ) {
 			if ( $order->has_status( array( 'pending', 'on-hold' ) ) ) {
+				/* translators: %s: Invoice ID. */
 				$order->update_status( 'cancelled', sprintf( __( '77 Pay invoice %s expired before it was paid.', '77pay-for-woocommerce' ), $invoice_id ) );
 			}
 		} elseif ( in_array( $status, self::FAILED_STATUSES, true ) ) {
 			if ( $order->has_status( array( 'pending', 'on-hold' ) ) ) {
+				/* translators: 1: Invoice ID, 2: Failure status. */
 				$order->update_status( 'failed', sprintf( __( '77 Pay invoice %1$s failed with status "%2$s".', '77pay-for-woocommerce' ), $invoice_id, $status ) );
 			}
 		} elseif ( in_array( $status, self::PENDING_STATUSES, true ) ) {
 			if ( 'created' !== $status ) {
+				/* translators: 1: Invoice ID, 2: New status. */
 				$order->add_order_note( sprintf( __( '77 Pay invoice %1$s status changed to "%2$s".', '77pay-for-woocommerce' ), $invoice_id, $status ) );
 			}
 		}
@@ -180,6 +183,7 @@ class Pay77_Order_Sync {
 
 		$order->payment_complete( $invoice_id );
 		$order->add_order_note(
+			/* translators: 1: Invoice ID, 2: Amount received, 3: Currency code. */
 			sprintf( __( '77 Pay invoice %1$s paid: %2$s %3$s received.', '77pay-for-woocommerce' ), $invoice_id, $paid_amount, $paid_code )
 		);
 
@@ -220,6 +224,7 @@ class Pay77_Order_Sync {
 		}
 
 		return sprintf(
+			/* translators: 1: Expected amount, 2: Expected currency, 3: Invoice amount, 4: Invoice currency. */
 			__( '77 Pay invoice amount does not match the order: expected %1$s %2$s, invoice has %3$s %4$s. Review the payment manually.', '77pay-for-woocommerce' ),
 			$expected_amount,
 			$expected_currency,

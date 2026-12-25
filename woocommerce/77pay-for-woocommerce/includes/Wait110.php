@@ -5,7 +5,17 @@ final class Pay77Wait110_WooCommerce {
     private static function path($uid) {
         $base=getenv('PAY77_LOCK_DIR') ?: sys_get_temp_dir();
         $dir=$base.'/pay77-'.substr(hash('sha256',__DIR__),0,24);
-        if (!is_dir($dir)) @mkdir($dir,0700);
+        if (!is_dir($dir)) {
+            $mask = umask(0077);
+            try {
+                require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+                require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+                $filesystem = new WP_Filesystem_Direct(null);
+                $filesystem->mkdir($dir, 0700);
+            } finally {
+                umask($mask);
+            }
+        }
         if (is_link($dir) || !is_dir($dir) || (fileperms($dir)&0077) ||
             (function_exists('posix_geteuid') && fileowner($dir)!==posix_geteuid())) {
             throw new \RuntimeException('Check private PAY77_LOCK_DIR');
@@ -15,8 +25,8 @@ final class Pay77Wait110_WooCommerce {
     public static function guard($uid) {
         // Fixed lock stripes limit the file count. Never unlink an active lock.
         $path=self::path($uid);
-        $fp=fopen(dirname($path).'/'.substr(basename($path),0,3).'.lock','c');
-        if (!$fp || !flock($fp,LOCK_EX)) throw new \RuntimeException('77 Pay sync lock');
+        $fp=new SplFileObject(dirname($path).'/'.substr(basename($path),0,3).'.lock','c');
+        if (!$fp || !$fp->flock(LOCK_EX)) throw new \RuntimeException('77 Pay sync lock');
         return $fp; // PHP closes the local resource on method exit.
     }
     private static $id='', $http=0, $retry='', $scope='', $active=false;
@@ -31,17 +41,20 @@ final class Pay77Wait110_WooCommerce {
         return $age<180?5:($age<900?15:($age<3600?30:60));
     }
     private static function loadState($name){
-        return json_decode((string)@file_get_contents(self::path($name).'.json'),true)?:[];
+        $state = get_transient('pay77_state_' . hash('sha256', $name));
+        return is_array($state) ? $state : [];
     }
     private static function saveState($name,$data){
-        $p=self::path($name).'.json';
-        $t=$p.'.'.bin2hex(random_bytes(6));
-        if(!file_put_contents($t,json_encode($data))||!rename($t,$p))throw new \RuntimeException('77 Pay state write failed');
+        $key = 'pay77_state_' . hash('sha256', $name);
+        $ttl = max(DAY_IN_SECONDS, ($data['until'] ?? 0) - time(), ($data['due'] ?? 0) - time());
+        if (!set_transient($key, $data, $ttl) && get_transient($key) !== $data) {
+            throw new RuntimeException('77 Pay state write failed');
+        }
     }
     private static function budget($until=0){
         $k='budget:'.self::$scope;
-        $f=fopen(self::path($k).'.mutex','c');
-        if(!$f||!flock($f,LOCK_EX))throw new \RuntimeException('77 Pay budget lock');
+        $f=new SplFileObject(self::path($k).'.mutex','c');
+        if(!$f||!$f->flock(LOCK_EX))throw new \RuntimeException('77 Pay budget lock');
         $b=self::loadState($k)+['until'=>0,'hits'=>[]];$n=time();
         if($until){$b['until']=max($b['until'],$until);self::saveState($k,$b);return 0;}
         if($b['until']>$n)return $b['until']-$n;
@@ -95,16 +108,16 @@ final class Pay77Wait110_WooCommerce {
     public static function wait($status,$inline=false) {
         if(!self::$delay)return;
         if (!in_array($status,array('created','trade_initiated','searching_transaction','awaiting_confirmation','awaiting_crypto_currency','pending'),true)) return;
-        $ru=stripos(isset($_SERVER['HTTP_ACCEPT_LANGUAGE'])?$_SERVER['HTTP_ACCEPT_LANGUAGE']:'','ru')===0;
+        $ru = 0 === stripos( determine_locale(), 'ru' );
         $msg=$ru?'Проверяем оплату. Повторно платить не нужно.':'Checking payment. Please do not pay again.';
         if ($inline) {
-            echo '<p role="status">'.$msg.'</p><script>setTimeout(function(){location.reload()},5000)</script>';
+            echo '<p role="status">'.esc_html($msg).'</p><script>setTimeout(function(){location.reload()},5000)</script>';
             return;
         }
         if(headers_sent())return;
         header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
         header('Content-Type: text/html; charset=UTF-8');
-        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="'.(int)self::$delay.'"><title>77 Pay</title><main style="max-width:32rem;margin:15vh auto;padding:1rem;font:1.2rem system-ui"><strong>77 Pay</strong><p role="status">'.$msg.'</p></main>';
+        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="'.(int)self::$delay.'"><title>77 Pay</title><main style="max-width:32rem;margin:15vh auto;padding:1rem;font:1.2rem system-ui"><strong>77 Pay</strong><p role="status">'.esc_html($msg).'</p></main>';
         exit;
     }
 }

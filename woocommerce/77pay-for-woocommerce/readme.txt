@@ -1,8 +1,8 @@
 === 77 Pay for WooCommerce ===
 Contributors: 77
-Tags: woocommerce, payments, crypto, cryptocurrency, usdt, bitcoin
+Tags: woocommerce, payments, crypto, cryptocurrency, usdt
 Requires at least: 6.2
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.1.0
 License: GPLv2 or later

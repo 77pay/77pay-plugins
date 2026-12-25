@@ -140,6 +140,7 @@ $this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT
 		}
 
 		if ( empty( $messages ) ) {
+			/* translators: %d: HTTP response status code. */
 			return sprintf( __( '77 Pay API responded with HTTP %d.', '77pay-for-woocommerce' ), $code );
 		}
 

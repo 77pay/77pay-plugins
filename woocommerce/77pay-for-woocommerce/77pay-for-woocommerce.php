@@ -135,8 +135,9 @@ function pay77_gateway() {
 
 add_action('woocommerce_api_pay77_status110', static function(){
     nocache_headers();
+    check_ajax_referer( 'pay77_status110', 'nonce' );
     $id=isset($_POST['id']) ? absint($_POST['id']) : 0;
-    $key=isset($_POST['key']) && is_string($_POST['key']) ? wc_clean(wp_unslash($_POST['key'])) : '';
+    $key=isset($_POST['key']) && is_string($_POST['key']) ? sanitize_text_field(wp_unslash($_POST['key'])) : '';
     $order=$id ? wc_get_order($id) : false;
     if (!$order || !$key || !hash_equals($order->get_order_key(),$key) || $order->get_payment_method()!=='pay77') {
         wp_send_json(array('stop'=>true),403);
@@ -150,5 +151,5 @@ add_action('woocommerce_api_pay77_status110', static function(){
         Pay77_Order_Sync::sync_order($order,$gateway);
         $order=wc_get_order($id);
     }
-    wp_send_json(array('wait'=>max(5,Pay77Wait110_WooCommerce::$delay,Pay77_API_Client::$pause110),'stop'=>Pay77Wait110_WooCommerce::$delay===0,'done'=>$order && !$order->has_status('pending')));
+    wp_send_json(array('nonce'=>wp_create_nonce('pay77_status110'),'wait'=>max(5,Pay77Wait110_WooCommerce::$delay,Pay77_API_Client::$pause110),'stop'=>Pay77Wait110_WooCommerce::$delay===0,'done'=>$order && !$order->has_status('pending')));
 });

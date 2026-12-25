@@ -83,6 +83,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 				'title'       => __( 'Webhook', '77pay-for-woocommerce' ),
 				'type'        => 'title',
 				'description' => sprintf(
+					/* translators: %s: Merchant webhook URL. */
 					__( 'Set the webhook URL of the merchant account in the 77 Pay dashboard to %s. Pending orders are also re-checked every five minutes in case the webhook cannot reach your store.', '77pay-for-woocommerce' ),
 					'<code>' . esc_html( $webhook_url ) . '</code>'
 				),
@@ -129,6 +130,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 				'type'        => 'checkbox',
 				'label'       => __( 'Log API requests and webhooks', '77pay-for-woocommerce' ),
 				'description' => sprintf(
+					/* translators: %s: WooCommerce log source. */
 					__( 'Logs are written to WooCommerce > Status > Logs with the source %s.', '77pay-for-woocommerce' ),
 					'<code>pay77</code>'
 				),
@@ -165,6 +167,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 				$message = is_array( $data ) && isset( $data['status'] ) && 404 === (int) $data['status']
 					? __( 'the API base URL does not answer on /v1/invoices/public (HTTP 404), check the URL', '77pay-for-woocommerce' )
 					: $result->get_error_message();
+				/* translators: %s: Connection error message. */
 				WC_Admin_Settings::add_error( sprintf( __( '77 Pay connection check failed: %s', '77pay-for-woocommerce' ), $message ) );
 			} else {
 				WC_Admin_Settings::add_message( __( '77 Pay connection check passed.', '77pay-for-woocommerce' ) );
@@ -211,7 +214,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 
 		if ( ! $order->is_paid() ) {
 			require_once __DIR__ . '/Wait110.php';
-            $key110=isset($_GET['key']) && is_string($_GET['key']) ? wc_clean(wp_unslash($_GET['key'])) : '';
+            $key110=isset($_GET['key']) && is_string($_GET['key']) ? sanitize_text_field(wp_unslash($_GET['key'])) : '';
             $owner110=$order->get_customer_id() && (int)$order->get_customer_id()===get_current_user_id();
             if (!$owner110 && (!$key110 || !hash_equals($order->get_order_key(),$key110))) return;
             $tick110=\Pay77Wait110_WooCommerce::claim($order->get_meta(Pay77_Order_Sync::META_UID),time());
@@ -223,17 +226,17 @@ class Pay77_Gateway extends WC_Payment_Gateway {
         $ticket110=$order->get_order_key();
         if (!Pay77Wait110_WooCommerce::$delay || !$ticket110 || !$tick110 || !$order->has_status('pending')) return;
         $url110=WC()->api_request_url('pay77_status110');
-        $params110=wp_json_encode(array($url110,$order->get_id(),$ticket110),JSON_HEX_TAG|JSON_HEX_AMP);
+        $params110=wp_json_encode(array($url110,$order->get_id(),$ticket110,wp_create_nonce('pay77_status110')),JSON_HEX_TAG|JSON_HEX_AMP);
         if ($params110) {
-            $js110="(function(){const [url,id,key]=".$params110.";
+            $js110="(function(){let [url,id,key,nonce]=".$params110.";
                 if(new URL(url,location.href).origin!==location.origin)return;
                 async function poll(){
                     const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
                     let delay=15;
                     try{
-                      const r=await fetch(url,{method:'POST',cache:'no-store',redirect:'error',signal:ctl.signal,body:new URLSearchParams({id,key})});
+                      const r=await fetch(url,{method:'POST',cache:'no-store',redirect:'error',signal:ctl.signal,body:new URLSearchParams({id,key,nonce})});
                       if(r.status===403||r.status===404)return;
-                      if(r.ok){const v=await r.json();if(v.done){location.reload();return;}if(v.stop)return;delay=Math.max(5,Number(v.wait)||15);}
+                      if(r.ok){const v=await r.json();if(v.nonce)nonce=v.nonce;if(v.done){location.reload();return;}if(v.stop)return;delay=Math.max(5,Number(v.wait)||15);}
                     }catch(e){}finally{clearTimeout(timer);}
                     setTimeout(poll,Math.min(delay,86400)*1000);
                 }
@@ -329,6 +332,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 
 		Pay77_Order_Sync::store_invoice( $order, $invoice, $expected['amount'], $expected['currency'] );
 		$order->add_order_note(
+			/* translators: 1: Invoice ID, 2: Amount, 3: Currency code. */
 			sprintf( __( '77 Pay invoice %1$s created for %2$s %3$s.', '77pay-for-woocommerce' ), $invoice['id'], $expected['amount'], $expected['currency'] )
 		);
 
@@ -349,6 +353,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 
 	private function invoice_payload( WC_Order $order, array $expected ) {
 		$store_name  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		/* translators: 1: Order number, 2: Store name. */
 		$title       = sprintf( __( 'Order %1$s at %2$s', '77pay-for-woocommerce' ), $order->get_order_number(), $store_name );
 		$description = $this->order_description( $order );
 		$success_url = $order->get_checkout_order_received_url();
