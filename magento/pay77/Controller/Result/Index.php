@@ -38,6 +38,8 @@ class Index implements HttpGetActionInterface
             return $redirect->setPath('/');
         }
 
+        require_once __DIR__ . '/../../Model/Wait110.php';
+        $tick110=isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD']==='GET' && !($this->request->getParam('result') === 'fail') && \Pay77Wait110_Magento::claim($row['uid'],time());
         try {
             $invoice = $this->orderSync->sync($row);
         } catch (\Throwable $e) {
@@ -46,6 +48,8 @@ class Index implements HttpGetActionInterface
         }
 
         $status = is_array($invoice) && isset($invoice['status']) ? (string) $invoice['status'] : (string) $row['last_status'];
+        if ($tick110) \Pay77Wait110_Magento::wait($status);
+        
         $ownsOrder = (string) $this->checkoutSession->getLastRealOrder()->getIncrementId() === $incrementId;
 
         if ($status === 'paid') {

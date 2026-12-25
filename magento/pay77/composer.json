@@ -3,7 +3,7 @@
     "description": "Accept cryptocurrency payments in Magento 2 through 77 Pay invoices",
     "type": "magento2-module",
     "license": "OSL-3.0",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "require": {
         "php": "~8.1.0||~8.2.0||~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "^103.0",

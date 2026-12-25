@@ -13,7 +13,7 @@ class Pay77_Webhook_Handler {
 		$raw     = file_get_contents( 'php://input' );
 		$payload = json_decode( (string) $raw, true );
 
-		$gateway->log( 'Webhook received: ' . $raw );
+		$gateway->log( 'Webhook received' );
 
 		if ( ! is_array( $payload ) ) {
 			self::respond( 400, 'Invalid JSON' );
@@ -36,17 +36,17 @@ class Pay77_Webhook_Handler {
 			self::respond( 404, 'Order not found' );
 		}
 
-		$public_key = trim( (string) $gateway->get_option( 'public_key' ) );
+		$verified=false; $public_key = trim( (string) $gateway->get_option( 'public_key' ) );
 		if ( '' !== $public_key ) {
 			$signature = self::signature_from_request();
 			if ( self::verify_signature( (string) $raw, $signature, $public_key ) ) {
-				$gateway->log( 'Webhook signature verified for order #' . $order->get_id() );
+				$verified=true; $gateway->log( 'Webhook signature verified for order #' . $order->get_id() );
 			} else {
 				$gateway->log( 'Webhook signature could not be verified for order #' . $order->get_id() . '; falling back to the API lookup.', 'warning' );
 			}
 		}
 
-		$result = Pay77_Order_Sync::sync_order( $order, $gateway );
+		$result = Pay77_Order_Sync::sync_order( $order, $gateway, $verified );
 		if ( is_wp_error( $result ) ) {
 			$gateway->log( 'Webhook sync failed for order #' . $order->get_id() . ': ' . $result->get_error_message(), 'error' );
 			self::respond( 500, 'Sync failed' );
@@ -56,7 +56,7 @@ class Pay77_Webhook_Handler {
 	}
 
 	public static function signature_from_request() {
-		$candidates = array( 'HTTP_PAYLOAD_SIGNATURE', 'HTTP_HTTP_PAYLOAD_SIGNATURE', 'HTTP_X_PAYLOAD_SIGNATURE' );
+		$candidates = array( 'HTTP_HTTP_PAYLOAD_SIGNATURE', 'HTTP_PAYLOAD_SIGNATURE', 'HTTP_X_PAYLOAD_SIGNATURE' );
 		foreach ( $candidates as $key ) {
 			if ( ! empty( $_SERVER[ $key ] ) ) {
 				return trim( wp_unslash( $_SERVER[ $key ] ) );

@@ -1,51 +1,17 @@
-# 77 Pay for PHPShop
+# 77 Pay 1.1.0 · phpshop-utf8
 
-Модуль приёма оплаты криптовалютой для PHPShop 6.x (проверен на 6.7, использует стандартный API модулей PHPShop 5.x/6.x). Построен на публичных счетах 77 Pay: покупатель оформляет заказ, переходит на страницу оплаты 77 Pay и возвращается в магазин. Статус заказа меняется только по данным API, а не по факту возврата покупателя.
+PHPShop 6.7.0. Кодировка магазина должна совпадать с кодировкой пакета. Скопируйте phpshop/ и UserFiles/ в корень магазина. Установите и включите модуль 77 Pay. Укажите API-ключ и публичный PEM одного магазина. При обновлении сохраните таблицы и настройки, не запускайте uninstall.
+Адрес вебхука — /phpshop/modules/pay77/payment/result.php с учётом пути магазина. Раз в минуту вызывайте URL cron из настроек модуля через HTTPS. Храните URL с токеном в закрытом файле конфигурации curl с правами 0600. Отключите запись query string в журналы.
+    * * * * * curl --fail --silent --show-error --config /private/pay77-cron.conf
+Проверьте название товара «Чай чёрный» после сохранения заказа. Этот README в UTF-8.
 
-## Как работает
 
-1. Хук `send_to_order` (`phpshopdone`) срабатывает после записи заказа, создаёт счёт через `POST /v1/invoices/public` с заголовком `X-API-KEY`, сохраняет строку в `phpshop_modules_pay77_invoice` (заказ, случайный токен, ожидаемая сумма и валюта) и показывает покупателю кнопку оплаты, при желании с автопереходом.
-2. 77 Pay вызывает вебхук `/phpshop/modules/pay77/payment/result.php`. Обработчик находит заказ по `uid` счёта, при наличии публичного ключа проверяет подпись RSA-SHA256 и в любом случае перечитывает счёт через `GET /v1/invoices/public/INV<uid>`. Только ответ API меняет заказ.
-3. Возврат покупателя идёт на `/success/?payment=pay77&order=<номер>&token=<токен>` и `/fail/?...`. Хуки `phpshopsuccess` и `phpshopfail` делают тот же запрос к API и показывают штатное сообщение магазина об оплате либо страницу ошибки.
-4. `/phpshop/modules/pay77/payment/cron.php?token=<секрет>` перечитывает счета незакрытых заказов за последние двое суток. В PHPShop нет планировщика, поэтому URL нужно добавить в cron хостинга на каждые 5–15 минут.
-5. В личном кабинете покупателя у неоплаченного заказа появляется ссылка на оплату (хук `userorderpaymentlink`), при необходимости счёт создаётся заново.
+## Webhook and recovery
+Use a dedicated merchant and HTTPS. Configure its public PEM key. Keep API keys outside the archive. Send POST requests directly to the configured callback without login, redirects or a browser challenge. Preserve the raw request body and the header HTTP_PAYLOAD_SIGNATURE. PHP normally exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. A header named Payload-Signature appears as HTTP_PAYLOAD_SIGNATURE. Check header names only. Do not log signature values, tokens, private URLs or request bodies. For Caddy versions supporting expected_underscore_headers, allow HTTP_PAYLOAD_SIGNATURE in the servers configuration. Verify delivery through the public proxy.
 
-Соответствие статусов настраивается на вкладке «Статусы заказа»:
+Browser checks use the server API. The background task must run even when the customer closes the tab. Run PHP and cron as the same account on a single node. Set PAY77_LOCK_DIR to a private writable directory outside the web root, shared by those processes. The default local read budget is 45 per minute. A 429 pauses reads for at least 10 seconds, longer when Retry-After requires it. Reconcile any ambiguous posting against both systems before taking action. Never ask a customer to pay a second time to fix delivery.
 
-| Статус счёта | Заказ |
-| --- | --- |
-| `paid` | статус «Оплачено платежными системами» (101, создаётся автоматически), отметка `paid`, запись в `phpshop_payment` |
-| `past_due` | выбранный статус, по умолчанию не меняется |
-| `offer_not_found`, `trade_cancelled`, `init_trade_error`, `aml_fired` | выбранный статус, по умолчанию не меняется |
-| промежуточные | заказ не трогается, событие пишется в журнал |
+## Upgrade and verification
+Back up code, database, configuration and private state. Replace only this module and preserve existing invoice records. First test on an isolated copy. Confirm the on-screen amount and currency, then verify one local posting, delivery of the signed paid notification, duplicate handling, and background recovery with the browser closed. Check logs for rate limits. Restore the previous code and reconcile changes if rollback is needed. Do not restore an old payment database over live postings.
 
-Оплаченный счёт с суммой или валютой, не совпадающей с заказом, не переводит заказ в оплаченные: расхождение попадает в комментарий менеджера и в журнал операций, статус берётся из настройки «Статус при несовпадении суммы».
-
-## Установка
-
-1. Соберите архив через `bin/build-zip.sh` (создаёт две сборки: UTF-8 и Windows-1251) или скопируйте папки `phpshop` и `UserFiles` в корень сайта.
-2. Админпанель → Модули → Управление модулями → Продажи → «77 Pay» → шестерёнка → Включить.
-3. Шестерёнка → Настройки: вставьте API-ключ одобренного мерчант-аккаунта, при желании публичный ключ, выберите принимаемые криптовалюты и статусы. Сохранение проверяет соединение с API.
-4. Заказы → Способы оплаты → «77 Pay (криптовалюта)»: включите способ и заполните заголовок и текст сообщения после оплаты.
-5. В кабинете 77 Pay укажите URL вебхука и добавьте cron-вызов — оба адреса показаны на вкладке «Инструкция».
-
-Кодировка: в сборке cp1251 все файлы модуля перекодированы, таблицы создаются без явной кодировки и наследуют её у базы, поэтому модуль работает и в cp1251-, и в utf-8-магазине.
-
-## Ограничения API
-
-* URL возврата должны быть абсолютными http(s), короче 500 символов и не указывать на localhost, приватные сети или `.local`.
-* Подпись приходит в заголовке `HTTP_PAYLOAD_SIGNATURE`; nginx отбрасывает такие заголовки без `underscores_in_headers on;`. Модуль проверяет несколько написаний и всегда подстраховывается запросом к API.
-
-## Состав
-
-```
-phpshop/modules/pay77/inc/config.ini          таблицы, хуки, шаблоны модуля
-phpshop/modules/pay77/install/module.*        таблицы модуля, регистрация способа оплаты 10770, карточка модуля
-phpshop/modules/pay77/class/Pay77Client.php   клиент API, проверка подписи, константы статусов
-phpshop/modules/pay77/class/Pay77Service.php  создание счёта, разбор статусов, смена статуса заказа, журнал
-phpshop/modules/pay77/hook/                   хуки оформления заказа, возврата, ссылки на оплату
-phpshop/modules/pay77/payment/result.php      вебхук
-phpshop/modules/pay77/payment/cron.php        перепроверка незакрытых счетов
-phpshop/modules/pay77/admpanel/               настройки модуля и журнал операций
-phpshop/modules/pay77/templates/              форма оплаты
-```
+When the webhook signature is missing or invalid the notification can trigger an API lookup. Its contents cannot authorize a payment.

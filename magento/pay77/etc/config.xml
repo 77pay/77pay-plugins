@@ -7,7 +7,7 @@
                 <model>Pay77Facade</model>
                 <title>77 Pay (cryptocurrency)</title>
                 <description>Pay with USDT, BTC, TON and other cryptocurrencies. You will be redirected to the 77 Pay payment page.</description>
-                <api_base_url>https://77.me/api</api_base_url>
+                <api_base_url>https://app.77.me/api</api_base_url>
                 <api_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
                 <expiration_time>30</expiration_time>
                 <expired_action>cancel</expired_action>

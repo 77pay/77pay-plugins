@@ -27,7 +27,7 @@
                 </field>
                 <field id="public_key" translate="label comment" type="textarea" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Webhook public key (PEM)</label>
-                    <comment>Optional. Used to verify the RSA-SHA256 webhook signature. The invoice is re-read from the API in any case.</comment>
+                    <comment>Optional. Used to verify the RSA-SHA256 webhook signature. Forward HTTP_PAYLOAD_SIGNATURE unchanged through every proxy. PHP exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. The invoice is re-read from the API.</comment>
                 </field>
                 <field id="accepted_crypto" translate="label comment" type="multiselect" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
                     <label>Accepted cryptocurrencies</label>

@@ -13,7 +13,7 @@ class Pay77_Order_Sync {
 
 	const PENDING_STATUSES = array( 'created', 'trade_initiated', 'searching_transaction', 'awaiting_confirmation', 'awaiting_crypto_currency' );
 	const FAILED_STATUSES  = array( 'offer_not_found', 'trade_cancelled', 'init_trade_error', 'aml_fired' );
-	const EXPIRED_STATUSES = array( 'past_due' );
+	const EXPIRED_STATUSES = array( 'past_due', 'expired' );
 
 	public static function invoice_id_from_uid( $uid ) {
 		return 'INV' . $uid;
@@ -90,13 +90,25 @@ class Pay77_Order_Sync {
 		$order->save();
 	}
 
-	public static function sync_order( WC_Order $order, Pay77_Gateway $gateway ) {
+	public static function sync_order( WC_Order $order, Pay77_Gateway $gateway, $force=false ) {
+        require_once __DIR__ . '/Wait110.php';
+        $guard110=\Pay77Wait110_WooCommerce::guard($order->get_meta( self::META_UID ));
+        $fresh110=wc_get_order($order->get_id()); if (!$fresh110 || $fresh110->get_meta(self::META_UID)!==$order->get_meta( self::META_UID )) return new WP_Error('pay77_changed','Order changed'); $order=$fresh110;
+
 		$uid = $order->get_meta( self::META_UID );
 		if ( '' === (string) $uid ) {
 			return new WP_Error( 'pay77_no_invoice', __( 'The order has no 77 Pay invoice attached.', '77pay-for-woocommerce' ) );
 		}
 
-		$result = $gateway->api_client()->get_invoice( self::invoice_id_from_uid( $uid ) );
+		$last=(string)$order->get_meta(self::META_LAST_STATUS);
+        if($order->is_paid() || (!$force && Pay77Wait110_WooCommerce::terminal($last))){
+            Pay77Wait110_WooCommerce::$delay=0;return ['status'=>$last];
+        }
+        if(!Pay77Wait110_WooCommerce::begin($uid,$last,hash('sha256',(string)$gateway->get_option('api_key')),$force)){
+            return $force?new WP_Error('pay77_pause','Retry later'):['status'=>$last];
+        }
+        try {
+        $result = $gateway->api_client()->get_invoice( self::invoice_id_from_uid( $uid ) );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -105,9 +117,14 @@ class Pay77_Order_Sync {
 			return new WP_Error( 'pay77_bad_response', __( '77 Pay API returned an unexpected response.', '77pay-for-woocommerce' ) );
 		}
 
-		self::apply_invoice( $order, $result['invoice'], $gateway );
+		$i=$result['invoice'];
+        if(($i['id']??'')!==self::invoice_id_from_uid($uid)||($i['uid']??$uid)!==$uid||
+           (string)($i['merchant_invoice_id']??'')!==(string)$order->get_id())return new WP_Error('pay77_identity','Invoice identity mismatch');
+        self::apply_invoice($order,$i,$gateway);
+        Pay77Wait110_WooCommerce::finish($i['status']??null);
 
 		return $result['invoice'];
+        }finally{Pay77Wait110_WooCommerce::finish();}
 	}
 
 	public static function apply_invoice( WC_Order $order, array $invoice, Pay77_Gateway $gateway ) {
@@ -172,30 +189,33 @@ class Pay77_Order_Sync {
 	}
 
 	private static function amount_mismatch( WC_Order $order, array $invoice ) {
-		$expected_amount   = (string) $order->get_meta( self::META_EXPECTED_AMOUNT );
-		$expected_currency = strtoupper( (string) $order->get_meta( self::META_EXPECTED_CURRENCY ) );
+		$expected_amount = $order->get_meta( self::META_EXPECTED_AMOUNT );
+		$expected_currency = $order->get_meta( self::META_EXPECTED_CURRENCY );
+		$fiat = $invoice['fiat_currency_code'] ?? null;
+		$use_fiat = is_string($fiat) && is_string($expected_currency)
+			&& strtoupper($fiat) === strtoupper($expected_currency);
+		$actual_amount = $invoice[$use_fiat ? 'fiat_amount' : 'amount'] ?? null;
+		$actual_currency = $use_fiat ? $fiat : ($invoice['currency_code'] ?? null);
 
-		if ( '' === $expected_amount || '' === $expected_currency ) {
-			return '';
+		// Compare decimal values without allowing a whole cent or atomic unit of drift.
+		$decimal = static function ($value) {
+			if (is_float($value) && is_finite($value) && $value > 0) {
+				$value = strpos((string) $value, 'E') === false ? (string) $value : rtrim(rtrim(number_format($value, 18, '.', ''), '0'), '.');
+			}
+			if ((!is_string($value) && !is_int($value)) || !preg_match('/^[0-9]+(?:[.][0-9]+)?$/D', (string) $value)) {
+				return null;
+			}
+			$parts = explode('.', (string) $value, 2);
+			$digits = ltrim($parts[0], '0') . '.' . rtrim($parts[1] ?? '', '0');
+			return $digits === '.' ? null : $digits;
+		};
+		$expected = $decimal($expected_amount);
+		$actual = $decimal($actual_amount);
+		if ($expected === null || $actual === null || !is_string($expected_currency)
+			|| trim($expected_currency) === '' || !is_string($actual_currency)) {
+			return 'Missing or invalid amount or currency. Review payment manually.';
 		}
-
-		$fiat_currency = strtoupper( (string) ( isset( $invoice['fiat_currency_code'] ) ? $invoice['fiat_currency_code'] : '' ) );
-
-		if ( $fiat_currency === $expected_currency && isset( $invoice['fiat_amount'] ) ) {
-			$actual_amount   = $invoice['fiat_amount'];
-			$actual_currency = $fiat_currency;
-			$tolerance       = 0.01;
-		} else {
-			$actual_amount   = isset( $invoice['amount'] ) ? $invoice['amount'] : null;
-			$actual_currency = strtoupper( (string) ( isset( $invoice['currency_code'] ) ? $invoice['currency_code'] : '' ) );
-			$tolerance       = 0.00000001;
-		}
-
-		if ( null === $actual_amount ) {
-			return '';
-		}
-
-		if ( $actual_currency === $expected_currency && abs( (float) $actual_amount - (float) $expected_amount ) <= $tolerance ) {
+		if (strtoupper($expected_currency) === strtoupper($actual_currency) && $actual === $expected) {
 			return '';
 		}
 
@@ -214,21 +234,16 @@ class Pay77_Order_Sync {
 			return;
 		}
 
-		$orders = wc_get_orders(
-			array(
-				'limit'          => 50,
-				'status'         => array( 'pending' ),
-				'payment_method' => PAY77_GATEWAY_ID,
-				'date_created'   => '>' . ( time() - 2 * DAY_IN_SECONDS ),
-			)
-		);
-
-		foreach ( $orders as $order ) {
+		$page=max(1,(int)get_option('pay77_reconcile_page',1));
+        $args=apply_filters('pay77_reconcile_args',['limit'=>40,'page'=>$page,'orderby'=>'ID','order'=>'ASC','status'=>['pending'],'payment_method'=>PAY77_GATEWAY_ID]);
+        $orders=wc_get_orders($args);
+        update_option('pay77_reconcile_page',count($orders)<40?1:$page+1,false);
+        foreach ( $orders as $order ) {
 			if ( '' === (string) $order->get_meta( self::META_UID ) ) {
 				continue;
 			}
 
-			self::sync_order( $order, $gateway );
+			try{ self::sync_order($order,$gateway); }catch(\Throwable $e){$gateway->log('Scheduled check failed for order '.$order->get_id(),'error');}
 		}
 	}
 }

@@ -42,7 +42,7 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
     {
         $raw = (string) $this->request->getContent();
         $payload = json_decode($raw, true);
-        $this->logger->debug('Webhook received: ' . $raw);
+        $this->logger->debug('Webhook received');
 
         if (!is_array($payload)) {
             return $this->respond(400, 'Invalid JSON');
@@ -69,7 +69,7 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
         $publicKey = $this->config->publicKey();
         if ($publicKey !== '') {
             $signature = Client::signatureFromServer($this->request->getServer()->toArray());
-            if (Client::verifySignature($raw, $signature, $publicKey)) {
+            if (Client::verifySignature($raw, $signature, $publicKey)) { $GLOBALS['Pay77Wait110_Magento_verified']=true;
                 $this->logger->debug('Webhook signature verified for order #' . $row['increment_id']);
             } else {
                 $this->logger->notice('Webhook signature could not be verified for order #' . $row['increment_id'] . '; falling back to the API lookup.');

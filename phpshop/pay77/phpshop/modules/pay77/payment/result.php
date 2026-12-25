@@ -33,7 +33,7 @@ if (!$row) {
 $publicKey = trim((string) Pay77Service::setting('public_key'));
 if ($publicKey !== '') {
     $signature = Pay77Client::signatureFromServer($_SERVER);
-    if (Pay77Client::verifySignature($raw, $signature, $publicKey)) {
+    if (Pay77Client::verifySignature($raw, $signature, $publicKey)) { $GLOBALS['Pay77Wait110_phpshop_verified']=true;
         if (Pay77Service::setting('debug', '0') === '1') {
             Pay77Service::log('webhook', 'signature ok', $row['order_uid'], $uid);
         }

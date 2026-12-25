@@ -4,20 +4,32 @@ Accept cryptocurrency payments through [77 Pay](https://77.me). Customers choose
 
 The plugins are free. Payment processing costs 1% per transaction. The minimum payment is the equivalent of USD 1.
 
-## Choose a platform
+## 1.1.0 downloads
 
-| Platform | Source and installation instructions |
-| --- | --- |
-| CS-Cart | [Store Builder and Multi-Vendor](cscart/pay77/) |
-| Magento | [Magento Open Source 2.4](magento/pay77/) |
-| OpenCart | [OpenCart 4.0.2.x](opencart/seventyseven/) |
-| PHPShop | [PHPShop 6.x • UTF-8 and Windows-1251](phpshop/pay77/) |
-| PrestaShop | [PrestaShop 1.7.6+ and 8.x](prestashop/pay77/) |
-| VirtueMart | [VirtueMart 4](virtuemart/pay77/) |
-| WooCommerce | [WordPress and WooCommerce](woocommerce/77pay-for-woocommerce/) |
-| WHMCS | [Testing status](whmcs/) |
+Choose the ZIP for your store. The [checksums](releases/1.1.0/SHA256SUMS.txt) cover the seven packages below. Back up the store and test on a staging copy before enabling live payments.
 
-These are source packages. Check compatibility on a staging store before enabling payments. To build an installable archive, open the linked plugin directory and run `bash bin/build-zip.sh`. The output is in `dist/`. Use Bash and zip, plus tar for Magento and iconv for PHPShop. The repository-wide ZIP cannot be installed as a plugin.
+| Platform | Installation and source | Download |
+| --- | --- | --- |
+| WooCommerce | [Guide](woocommerce/77pay-for-woocommerce/) | [ZIP](releases/1.1.0/77pay-woocommerce-1.1.0.zip?raw=true) |
+| Magento 2 | [Guide](magento/pay77/) | [ZIP](releases/1.1.0/77pay-magento2-1.1.0.zip?raw=true) |
+| OpenMage 20.19.6 | [Guide](openmage/) | [ZIP](releases/1.1.0/77pay-openmage-1.1.0.zip?raw=true) |
+| WHMCS 8.13.9 and 9.1 | [Guide](whmcs/) | [ZIP](releases/1.1.0/77pay-whmcs-1.1.0.zip?raw=true) |
+| Clientexec | [Guide](clientexec/) | [ZIP](releases/1.1.0/77pay-clientexec-1.1.0.zip?raw=true) |
+| PHPShop 6.7.0 (UTF-8) | [Guide](phpshop/pay77/) | [ZIP](releases/1.1.0/77pay-phpshop-utf8-1.1.0.zip?raw=true) |
+| PHPShop 6.7.0 (Windows-1251) | [Guide](phpshop/pay77/) | [ZIP](releases/1.1.0/77pay-phpshop-cp1251-1.1.0.zip?raw=true) |
+
+The return page checks the invoice through the server. Keep scheduled checks enabled so orders can update after the customer closes the page. Configure the webhook and preserve the original signature header through your proxy.
+
+The final packages passed installation checks on eight test configurations. Live payment tests used development builds. Verify payment posting and retry behavior on your own installation before launch.
+
+## Other integrations
+
+- CS-Cart [Store Builder and Multi-Vendor](cscart/pay77/)
+- OpenCart [OpenCart 4.0.2.x](opencart/seventyseven/)
+- PrestaShop [PrestaShop 1.7.6+ and 8.x](prestashop/pay77/)
+- VirtueMart [VirtueMart 4](virtuemart/pay77/)
+
+For these integrations, run `bash bin/build-zip.sh` from the plugin directory. Use the resulting ZIP in `dist/`. The repository-wide ZIP cannot be installed as a plugin.
 
 ## Hosted checkout
 

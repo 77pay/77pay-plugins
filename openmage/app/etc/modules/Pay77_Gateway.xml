@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<config><modules><Pay77_Gateway><active>true</active><codePool>local</codePool><depends><Mage_Payment/><Mage_Sales/><Mage_Checkout/></depends></Pay77_Gateway></modules></config>

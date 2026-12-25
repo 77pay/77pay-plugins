@@ -8,11 +8,12 @@ use Magento\Framework\HTTP\Client\CurlFactory;
 
 class Client
 {
-    public const VERSION = '1.0.0';
+
+    public const VERSION = '1.1.0';
 
     public const PENDING_STATUSES = ['created', 'trade_initiated', 'searching_transaction', 'awaiting_confirmation', 'awaiting_crypto_currency'];
     public const FAILED_STATUSES = ['offer_not_found', 'trade_cancelled', 'init_trade_error', 'aml_fired'];
-    public const EXPIRED_STATUSES = ['past_due'];
+    public const EXPIRED_STATUSES = ['past_due','expired'];
     public const FALLBACK_CRYPTO = ['USDT', 'BTC', 'ETH', 'TON', 'XMR', 'LTC', 'TRX', 'SOL', 'BNB', 'ZEC', 'USDC'];
 
     public function __construct(
@@ -61,7 +62,7 @@ class Client
 
     public static function signatureFromServer(array $server): string
     {
-        foreach (['HTTP_PAYLOAD_SIGNATURE', 'HTTP_HTTP_PAYLOAD_SIGNATURE', 'HTTP_X_PAYLOAD_SIGNATURE'] as $key) {
+        foreach (['HTTP_HTTP_PAYLOAD_SIGNATURE', 'HTTP_PAYLOAD_SIGNATURE', 'HTTP_X_PAYLOAD_SIGNATURE'] as $key) {
             if (!empty($server[$key])) {
                 return trim((string) $server[$key]);
             }
@@ -186,6 +187,7 @@ class Client
         }
 
         $status = (int) $curl->getStatus();
+        if(class_exists('\Pay77Wait110_Magento',false))\Pay77Wait110_Magento::http($status,array_change_key_case($curl->getHeaders())['retry-after']??'');
         $raw = (string) $curl->getBody();
         $data = json_decode($raw, true);
         $data = is_array($data) ? $data : [];

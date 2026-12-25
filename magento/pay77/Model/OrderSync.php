@@ -29,6 +29,10 @@ class OrderSync
 
     public function sync(array $row): ?array
     {
+        require_once __DIR__ . '/Wait110.php';
+        $guard110=\Pay77Wait110_Magento::guard($row['uid']);
+        $row=$this->store->byUid($row['uid']); if (!$row) return null;
+
         if ((string) $row['uid'] === '') {
             return null;
         }
@@ -38,7 +42,12 @@ class OrderSync
             return null;
         }
 
+        $status110=(string)($row['last_status']??'');
+        if(!\Pay77Wait110_Magento::begin($row['uid'],$status110,'install',\Pay77Wait110_Magento::$hook || !empty($GLOBALS['Pay77Wait110_Magento_verified'])))return $status110!==''?['status'=>$status110]:null;
+        try {
+
         $result = $this->client->getInvoice(Client::invoiceIdFromUid((string) $row['uid']), (int) $order->getStoreId());
+
         if (!$result['ok'] || empty($result['data']['invoice']) || !is_array($result['data']['invoice'])) {
             $this->logger->error(sprintf('Sync failed for order #%s: %s', $row['increment_id'], $result['error'] ?: 'unexpected response'));
 
@@ -46,9 +55,17 @@ class OrderSync
         }
 
         $invoice = $result['data']['invoice'];
+        if (($invoice['id'] ?? '') !== Client::invoiceIdFromUid($row['uid']) ||
+            ($invoice['uid'] ?? '') !== $row['uid'] ||
+            (string)($invoice['merchant_invoice_id'] ?? '') !== (string)$row['increment_id']) {
+            throw new \RuntimeException('77 Pay invoice identity mismatch');
+        }
+
         $this->apply($row, $invoice, $order);
 
+        \Pay77Wait110_Magento::finish($invoice['status']??null);
         return $invoice;
+        } finally { \Pay77Wait110_Magento::finish(); }
     }
 
     public function apply(array $row, array $invoice, ?Order $order = null): void
@@ -180,37 +197,39 @@ class OrderSync
 
     private function amountMismatch(array $row, array $invoice): string
     {
-        $expectedAmount = (float) $row['expected_amount'];
-        $expectedCurrency = strtoupper((string) $row['expected_currency']);
+        $expectedAmount = $row['expected_amount'] ?? null;
+        $expectedCurrency = $row['expected_currency'] ?? null;
+        $fiat = $invoice['fiat_currency_code'] ?? null;
+        $useFiat = is_string($fiat) && is_string($expectedCurrency)
+            && strtoupper($fiat) === strtoupper($expectedCurrency);
+        $actualRaw = $invoice[$useFiat ? 'fiat_amount' : 'amount'] ?? null;
+        $actualCurrency = $useFiat ? $fiat : ($invoice['currency_code'] ?? null);
 
-        if ($expectedCurrency === '') {
-            return '';
-        }
-
-        $fiatCurrency = strtoupper((string) ($invoice['fiat_currency_code'] ?? ''));
-
-        if ($fiatCurrency === $expectedCurrency && isset($invoice['fiat_amount'])) {
-            $actualAmount = (float) $invoice['fiat_amount'];
-            $actualRaw = (string) $invoice['fiat_amount'];
-            $actualCurrency = $fiatCurrency;
-            $tolerance = 0.01;
-        } else {
-            if (!isset($invoice['amount'])) {
-                return '';
+        // Compare decimal values without allowing a whole cent or atomic unit of drift.
+        $decimal = static function ($value) {
+            if (is_float($value) && is_finite($value) && $value > 0) {
+                $value = strpos((string) $value, 'E') === false ? (string) $value : rtrim(rtrim(number_format($value, 18, '.', ''), '0'), '.');
             }
-            $actualAmount = (float) $invoice['amount'];
-            $actualRaw = (string) $invoice['amount'];
-            $actualCurrency = strtoupper((string) ($invoice['currency_code'] ?? ''));
-            $tolerance = 0.00000001;
+            if ((!is_string($value) && !is_int($value)) || !preg_match('/^[0-9]+(?:[.][0-9]+)?$/D', (string) $value)) {
+                return null;
+            }
+            $parts = explode('.', (string) $value, 2);
+            $digits = ltrim($parts[0], '0') . '.' . rtrim($parts[1] ?? '', '0');
+            return $digits === '.' ? null : $digits;
+        };
+        $expected = $decimal($expectedAmount);
+        $actual = $decimal($actualRaw);
+        if ($expected === null || $actual === null || !is_string($expectedCurrency)
+            || trim($expectedCurrency) === '' || !is_string($actualCurrency)) {
+            return 'Missing or invalid amount or currency. Review payment manually.';
         }
-
-        if ($actualCurrency === $expectedCurrency && abs($actualAmount - $expectedAmount) <= $tolerance) {
+        if (strtoupper($expectedCurrency) === strtoupper($actualCurrency) && $actual === $expected) {
             return '';
         }
 
         return sprintf(
             '77 Pay invoice amount does not match the order: expected %s %s, invoice has %s %s. Review the payment manually.',
-            number_format($expectedAmount, 2, '.', ''),
+            (string) $expectedAmount,
             $expectedCurrency,
             $actualRaw,
             $actualCurrency

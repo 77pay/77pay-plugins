@@ -2,12 +2,13 @@
 
 class Pay77Client {
 
-    const DEFAULT_BASE_URL = 'https://77.me/api';
-    const VERSION = '1.0.0';
+
+    const DEFAULT_BASE_URL = 'https://app.77.me/api';
+    const VERSION = '1.1.0';
 
     public static $pendingStatuses = array('created', 'trade_initiated', 'searching_transaction', 'awaiting_confirmation', 'awaiting_crypto_currency');
     public static $failedStatuses = array('offer_not_found', 'trade_cancelled', 'init_trade_error', 'aml_fired');
-    public static $expiredStatuses = array('past_due');
+    public static $expiredStatuses = array('past_due','expired');
 
     private $baseUrl;
     private $apiKey;
@@ -16,7 +17,8 @@ class Pay77Client {
 
     public function __construct($baseUrl, $apiKey, $logger = null, $timeout = 30) {
         $baseUrl = trim((string) $baseUrl);
-        $this->baseUrl = rtrim($baseUrl !== '' ? $baseUrl : self::DEFAULT_BASE_URL, '/');
+$this->baseUrl = rtrim($baseUrl !== '' ? $baseUrl : self::DEFAULT_BASE_URL, '/');
+        if ($this->baseUrl === 'https://77.me/api') { $this->baseUrl = 'https://app.77.me/api'; }
         $this->apiKey = trim((string) $apiKey);
         $this->logger = $logger;
         $this->timeout = max(1, (int) $timeout);
@@ -145,7 +147,9 @@ class Pay77Client {
             curl_setopt($curl, CURLOPT_POSTFIELDS, $encoded);
         }
 
+        if(class_exists('\Pay77Wait110_phpshop',false))curl_setopt($curl,CURLOPT_HEADERFUNCTION,[\Pay77Wait110_phpshop::class,'headerLine']);
         $raw = curl_exec($curl);
+        if(class_exists('\Pay77Wait110_phpshop',false))\Pay77Wait110_phpshop::http(curl_getinfo($curl,CURLINFO_HTTP_CODE));
         $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $curlError = curl_error($curl);
         if (PHP_VERSION_ID < 80000) { curl_close($curl); }

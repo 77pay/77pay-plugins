@@ -4,7 +4,7 @@ Tags: woocommerce, payments, crypto, cryptocurrency, usdt, bitcoin
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Accept cryptocurrency payments in WooCommerce through 77 Pay invoices.
 
 * Invoices in the store fiat currency, converted to crypto at payment time, or fixed crypto amounts when the store currency is a crypto ticker.
 * Restrict the cryptocurrencies a customer may pay with, or accept everything 77 Pay offers.
-* Webhook notifications with RSA signature verification plus a five minute fallback check of pending orders, so payments are never lost when the webhook cannot reach the store.
+* Webhook notifications with RSA signature verification plus a one minute fallback check of pending orders.
 * Compatible with High-Performance Order Storage and the block based checkout.
 * Works with WooCommerce Subscriptions through manual renewals.
 
@@ -35,13 +35,26 @@ Processing by default, or Completed if you choose so in the settings. Expired in
 
 = The webhook signature is never verified =
 
-Web servers such as nginx drop headers with underscores by default. Enable `underscores_in_headers on;` in the nginx server block, or leave the public key empty. The plugin always confirms the invoice status through the 77 Pay API, so the store stays protected either way.
+Use the exact HTTPS webhook URL from the gateway settings. Allow POST there without a browser challenge, login or redirect. Keep the original request body intact and paste the merchant's PEM public key into the gateway. Never upload a private key.
+
+77 Pay sends HTTP_PAYLOAD_SIGNATURE. PHP normally exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE in $_SERVER. The plugin also accepts Payload-Signature and X-Payload-Signature. Forward only one spelling. Check every proxy between the sender and PHP.
+
+* Caddy builds supporting expected_underscore_headers: add the line expected_underscore_headers HTTP_PAYLOAD_SIGNATURE inside the global servers block. Validate the Caddyfile before reloading. Limit forwarding to the webhook route.
+* nginx: if the header is dropped, set underscores_in_headers on; in the relevant server context (check the default virtual host for the listener). Validate with nginx -t before reloading.
+* Check the names of received headers without logging their values. A test POST with a dummy signature checks transport only. For a known invoice the plugin always fetches the invoice from https://app.77.me/api, even if the signature is absent or invalid. HTTP 200 alone does not prove signature verification. Check the signature verification log, payment amount, currency and order status on a dedicated test merchant. A repeat notification must not create another payment.
 
 = Can I test on localhost? =
 
 77 Pay rejects return URLs that point to localhost, private networks or `.local` hosts. Use a public hostname, for example through a tunnel, when testing.
 
 == Changelog ==
+
+= 1.1.0 =
+* Adaptive API checks on return, shared rate limits, and background reconciliation.
+
+= 1.0.1 =
+* Require matching amounts and currencies before automatic confirmation.
+* Prefer HTTP_PAYLOAD_SIGNATURE and document proxy settings.
 
 = 1.0.0 =
 * Initial release.

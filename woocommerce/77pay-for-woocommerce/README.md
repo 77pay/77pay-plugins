@@ -1,3 +1,5 @@
+# 77 Pay 1.1.0 · woo
+
 # 77 Pay for WooCommerce
 
 WooCommerce payment gateway built on the 77 Pay public invoices API. The customer is redirected to the 77 Pay payment page, pays in crypto and comes back to the store. The order is confirmed from the API, never from the redirect alone.
@@ -7,7 +9,7 @@ WooCommerce payment gateway built on the 77 Pay public invoices API. The custome
 1. `process_payment` creates a public invoice through `POST /v1/invoices/public` with the `X-API-KEY` header. The order total goes out as a fiat invoice in the store currency, or as a crypto invoice when the store currency is a crypto ticker known to 77 Pay.
 2. The invoice `uid`, `payment_url` and the expected amount are stored in order meta and the customer is redirected to `payment_url`.
 3. 77 Pay calls the webhook URL of the merchant account (`/?wc-api=pay77`) when the invoice changes state. The handler looks the order up by `uid`, optionally verifies the RSA-SHA256 signature and then re-reads the invoice through `GET /v1/invoices/public/INV<uid>`. Only the API response drives the order status.
-4. The order-received page and a WP-Cron job (every five minutes, pending orders of the last two days) do the same API read, so a lost webhook only delays the confirmation.
+4. The order-received page and a WP-Cron job (every minute, pending orders) do the same API read, so a lost webhook only delays the confirmation.
 
 Status mapping:
 
@@ -33,7 +35,7 @@ WooCommerce > Settings > Payments > 77 Pay:
 
 | Setting | Meaning |
 | --- | --- |
-| API base URL | `https://77.me/api` by default; change for staging |
+| API base URL | `https://app.77.me/api` by default; change for staging |
 | API key | Merchant account API key |
 | Webhook public key | Optional PEM public key for signature checks |
 | Accepted cryptocurrencies | Sent as `accepted_crypto` on fiat invoices; empty means everything 77 Pay offers |
@@ -51,9 +53,30 @@ The gateway does not store payment methods, so WooCommerce Subscriptions has to 
 
 * Return URLs must be absolute `http(s)` URLs shorter than 500 characters and must not point at localhost, private ranges or `.local`/`.internal` hosts.
 * The paid button URL must be shorter than 250 characters.
-* The signature header is sent as `HTTP_PAYLOAD_SIGNATURE`. nginx drops such headers unless `underscores_in_headers on;` is set. The plugin checks several header spellings and falls back to the API read when the signature is missing.
+## Webhook transport and verification
+
+Use the exact HTTPS webhook URL from the gateway settings. Allow POST there without a browser challenge, login or redirect. Keep the original request body intact and paste the merchant's PEM public key into the gateway. Never upload a private key.
+
+77 Pay sends HTTP_PAYLOAD_SIGNATURE. PHP normally exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE in $_SERVER. The plugin also accepts Payload-Signature and X-Payload-Signature. Forward only one spelling. Check every proxy between the sender and PHP.
+
+* Caddy builds supporting expected_underscore_headers: add the line expected_underscore_headers HTTP_PAYLOAD_SIGNATURE inside the global servers block. Validate the Caddyfile before reloading. Limit forwarding to the webhook route.
+* nginx: if the header is dropped, set underscores_in_headers on; in the relevant server context (check the default virtual host for the listener). Validate with nginx -t before reloading.
+* Check the names of received headers without logging their values. A test POST with a dummy signature checks transport only. For a known invoice the plugin always fetches the invoice from https://app.77.me/api, even if the signature is absent or invalid. HTTP 200 alone does not prove signature verification. Check the signature verification log, payment amount, currency and order status on a dedicated test merchant. A repeat notification must not create another payment.
 
 ## Hooks
 
 * `pay77_invoice_payload` filters the invoice payload before it is sent, receives `($payload, $order)`.
 * `pay77_gateway_icon` filters the icon URL shown at checkout.
+
+
+## Webhook and recovery
+Use a dedicated merchant and HTTPS. Configure its public PEM key. Keep API keys outside the archive. Send POST requests directly to the configured callback without login, redirects or a browser challenge. Preserve the raw request body and the header HTTP_PAYLOAD_SIGNATURE. PHP normally exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. A header named Payload-Signature appears as HTTP_PAYLOAD_SIGNATURE. Check header names only. Do not log signature values, tokens, private URLs or request bodies. For Caddy versions supporting expected_underscore_headers, allow HTTP_PAYLOAD_SIGNATURE in the servers configuration. Verify delivery through the public proxy.
+
+Browser checks use the server API. The background task must run even when the customer closes the tab. Run PHP and cron as the same account on a single node. Set PAY77_LOCK_DIR to a private writable directory outside the web root, shared by those processes. The default local read budget is 45 per minute. A 429 pauses reads for at least 10 seconds, longer when Retry-After requires it. Reconcile any ambiguous posting against both systems before taking action. Never ask a customer to pay a second time to fix delivery.
+
+## Upgrade and verification
+Back up code, database, configuration and private state. Replace only this module and preserve existing invoice records. First test on an isolated copy. Confirm the on-screen amount and currency, then verify one local posting, delivery of the signed paid notification, duplicate handling, and background recovery with the browser closed. Check logs for rate limits. Restore the previous code and reconcile changes if rollback is needed. Do not restore an old payment database over live postings.
+
+When the webhook signature is missing or invalid the notification can trigger an API lookup. Its contents cannot authorize a payment.
+
+Enable WP-Cron or have the system scheduler run wp cron event run --due-now every minute. Check the pay77_sync_pending_orders event after updating.

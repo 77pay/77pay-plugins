@@ -119,7 +119,7 @@ class Pay77Service {
         foreach (Pay77Client::$pendingStatuses as $status) {
             $statuses[] = '"' . $status . '"';
         }
-        $rows = self::invoiceOrm()->select(array('*'), array('uid' => '<>""', 'last_status' => ' IN (' . implode(',', $statuses) . ')', 'date_add' => '>' . (time() - 2 * 86400)), array('order' => 'id DESC'), array('limit' => (int) $limit));
+        $rows = self::invoiceOrm()->select(array('*'), array('uid' => '<>""', 'last_status' => ' IN (' . implode(',', $statuses) . ')'), array('order' => 'id DESC'), array('limit' => (int) $limit));
         if (!is_array($rows)) {
             return array();
         }
@@ -264,10 +264,17 @@ class Pay77Service {
     }
 
     public static function syncRow(array $row) {
+        require_once __DIR__ . '/Wait110.php';
+        $guard110=\Pay77Wait110_phpshop::guard($row['uid']);
+        $row=self::rowByUid($row['uid']); if (!$row) return null;
+
         if ($row['uid'] === '') {
             return null;
         }
 
+        $status110=(string)($row['last_status']??'');
+        if(!\Pay77Wait110_phpshop::begin($row['uid'],$status110,'install',\Pay77Wait110_phpshop::$hook || !empty($GLOBALS['Pay77Wait110_phpshop_verified']))){return $status110!==''?['status'=>$status110]:null;}
+        try {
         $result = self::client()->getInvoice(Pay77Client::invoiceIdFromUid($row['uid']));
         if (!$result['ok'] || empty($result['data']['invoice']) || !is_array($result['data']['invoice'])) {
             self::log('sync', 'error', $row['order_uid'], $result['error'] ?: 'unexpected response');
@@ -275,8 +282,16 @@ class Pay77Service {
         }
 
         $invoice = $result['data']['invoice'];
+        if (($invoice['id'] ?? '') !== Pay77Client::invoiceIdFromUid($row['uid']) ||
+            ($invoice['uid'] ?? '') !== $row['uid'] ||
+            (string)($invoice['merchant_invoice_id'] ?? '') !== (string)$row['order_id']) {
+            throw new \RuntimeException('77 Pay invoice identity mismatch');
+        }
+
         self::applyInvoice($row, $invoice);
+        \Pay77Wait110_phpshop::finish($invoice['status']??null);
         return $invoice;
+        } finally { \Pay77Wait110_phpshop::finish(); }
     }
 
     public static function applyInvoice(array $row, array $invoice) {
@@ -397,6 +412,18 @@ class Pay77Service {
     }
 
     private static function amountMismatch(array $row, array $invoice) {
+        $orderAmount = isset($row['expected_amount']) ? $row['expected_amount'] : null;
+        $orderCurrency = isset($row['expected_currency']) ? $row['expected_currency'] : null;
+        if (!is_numeric($orderAmount) || !is_finite((float)$orderAmount) || (float)$orderAmount <= 0 || !is_string($orderCurrency) || trim($orderCurrency) === '') {
+            return 'Missing order amount or currency. Review payment manually.';
+        }
+        $useFiat = isset($invoice['fiat_currency_code']) && is_string($invoice['fiat_currency_code']) && strtoupper($invoice['fiat_currency_code']) === strtoupper($orderCurrency) && isset($invoice['fiat_amount']);
+        $field = $useFiat ? 'fiat_amount' : 'amount';
+        if (!isset($invoice[$field]) || !is_numeric($invoice[$field]) || !is_finite((float)$invoice[$field]) || (float)$invoice[$field] <= 0) {
+            return 'Missing or invalid invoice amount. Review payment manually.';
+        }
+
+
         $expectedAmount = (float) $row['expected_amount'];
         $expectedCurrency = strtoupper((string) $row['expected_currency']);
         if ($expectedCurrency === '') {
@@ -432,6 +459,8 @@ class Pay77Service {
             return null;
         }
 
+        require_once __DIR__ . '/Wait110.php';
+        $tick110=isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD']==='GET' && \Pay77Wait110_phpshop::claim($row['uid'],time());
         $status = (string) $row['last_status'];
         if ($status !== 'paid') {
             $invoice = self::syncRow($row);
@@ -440,6 +469,8 @@ class Pay77Service {
             }
         }
 
+        
+        if ($tick110) \Pay77Wait110_phpshop::wait($status);
         return array('row' => $row, 'status' => $status, 'failed' => in_array($status, Pay77Client::$failedStatuses, true) || in_array($status, Pay77Client::$expiredStatuses, true));
     }
 

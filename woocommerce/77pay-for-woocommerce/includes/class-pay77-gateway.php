@@ -74,7 +74,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 			'public_key'        => array(
 				'title'       => __( 'Webhook public key (PEM)', '77pay-for-woocommerce' ),
 				'type'        => 'textarea',
-				'description' => __( 'Optional. Download the public key of the merchant account and paste it here to verify webhook signatures. Order status is always confirmed through the API, so the store stays safe even without the key.', '77pay-for-woocommerce' ),
+				'description' => __( 'Optional. Download the public key of the merchant account and paste it here to verify webhook signatures. Forward HTTP_PAYLOAD_SIGNATURE unchanged through every proxy. PHP exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. Order status is checked through the API.', '77pay-for-woocommerce' ),
 				'default'     => '',
 				'css'         => 'height: 140px; font-family: monospace;',
 				'placeholder' => "-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----",
@@ -210,7 +210,39 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 		}
 
 		if ( ! $order->is_paid() ) {
-			Pay77_Order_Sync::sync_order( $order, $this );
+			require_once __DIR__ . '/Wait110.php';
+            $key110=isset($_GET['key']) && is_string($_GET['key']) ? wc_clean(wp_unslash($_GET['key'])) : '';
+            $owner110=$order->get_customer_id() && (int)$order->get_customer_id()===get_current_user_id();
+            if (!$owner110 && (!$key110 || !hash_equals($order->get_order_key(),$key110))) return;
+            $tick110=\Pay77Wait110_WooCommerce::claim($order->get_meta(Pay77_Order_Sync::META_UID),time());
+            if($tick110)$result110=Pay77_Order_Sync::sync_order( $order, $this );
+            $order=wc_get_order($order_id);
+            if (!$order) return;
+
+        // The thank-you page already performed the first authenticated lookup.
+        $ticket110=$order->get_order_key();
+        if (!Pay77Wait110_WooCommerce::$delay || !$ticket110 || !$tick110 || !$order->has_status('pending')) return;
+        $url110=WC()->api_request_url('pay77_status110');
+        $params110=wp_json_encode(array($url110,$order->get_id(),$ticket110),JSON_HEX_TAG|JSON_HEX_AMP);
+        if ($params110) {
+            $js110="(function(){const [url,id,key]=".$params110.";
+                if(new URL(url,location.href).origin!==location.origin)return;
+                async function poll(){
+                    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
+                    let delay=15;
+                    try{
+                      const r=await fetch(url,{method:'POST',cache:'no-store',redirect:'error',signal:ctl.signal,body:new URLSearchParams({id,key})});
+                      if(r.status===403||r.status===404)return;
+                      if(r.ok){const v=await r.json();if(v.done){location.reload();return;}if(v.stop)return;delay=Math.max(5,Number(v.wait)||15);}
+                    }catch(e){}finally{clearTimeout(timer);}
+                    setTimeout(poll,Math.min(delay,86400)*1000);
+                }
+                const delay=".min(86400,max(5,Pay77Wait110_WooCommerce::$delay,Pay77_API_Client::$pause110)).";
+                setTimeout(poll,delay*1000);
+            })();";
+            wp_print_inline_script_tag($js110);
+        }
+
 		}
 
 		if ( ! $order->has_status( 'pending' ) ) {

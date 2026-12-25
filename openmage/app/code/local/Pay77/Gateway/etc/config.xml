@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<config>
+ <modules><Pay77_Gateway><version>1.1.0</version></Pay77_Gateway></modules>
+ <global><models><pay77><class>Pay77_Gateway_Model</class></pay77></models></global>
+ <frontend><routers><pay77><use>standard</use><args><module>Pay77_Gateway</module><frontName>pay77</frontName></args></pay77></routers></frontend>
+ <default><payment><pay77>
+  <active>0</active><model>pay77/method</model><title>77 Pay</title>
+  <payment_action>authorize</payment_action><order_status>pending_payment</order_status><sort_order>77</sort_order>
+ </pay77></payment></default>
+</config>

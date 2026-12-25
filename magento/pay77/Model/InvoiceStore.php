@@ -64,7 +64,7 @@ class InvoiceStore
             ->from($this->table())
             ->where('uid <> ?', '')
             ->where('last_status IN (?)', Client::PENDING_STATUSES)
-            ->where('created_at > ?', gmdate('Y-m-d H:i:s', time() - 2 * 86400))
+            
             ->order('entity_id DESC')
             ->limit($limit);
 

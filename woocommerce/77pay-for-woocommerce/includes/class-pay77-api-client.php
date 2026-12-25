@@ -4,14 +4,16 @@ defined( 'ABSPATH' ) || exit;
 
 class Pay77_API_Client {
 
-	const DEFAULT_BASE_URL = 'https://77.me/api';
+
+	const DEFAULT_BASE_URL = 'https://app.77.me/api';
 
 	private $base_url;
 	private $api_key;
 	private $debug;
 
 	public function __construct( $base_url, $api_key, $debug = false ) {
-		$this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT_BASE_URL );
+$this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT_BASE_URL );
+		if ($this->base_url === 'https://77.me/api') { $this->base_url = 'https://app.77.me/api'; }
 		$this->api_key  = trim( (string) $api_key );
 		$this->debug    = (bool) $debug;
 	}
@@ -20,7 +22,20 @@ class Pay77_API_Client {
 		return $this->request( 'POST', '/v1/invoices/public', array( 'invoice' => $invoice ) );
 	}
 
-	public function get_invoice( $invoice_id ) {
+	public static $pause110=0;
+    public static function delay110($value,$now,$fallback=10){
+        $value=trim((string)$value);
+        if(preg_match('/^[0-9]+$/D',$value))return max(5,min(2147483647,(int)$value));
+        if(preg_match('/^[A-Za-z]{3}, [0-9]{2} [A-Za-z]{3} [0-9]{4} [0-9:]{8} GMT$/D',$value)){
+            $at=strtotime($value);
+            if($at!==false)return max(5,$at-$now);
+        }
+        return $fallback;
+    }
+    public function get_invoice( $invoice_id ) {
+        $scope='pay77_delay_'.hash('sha256',$this->base_url.'|'.$this->api_key);
+        self::$pause110=max(0,(int)get_transient($scope)-time());
+        if(self::$pause110)return new WP_Error('pay77_wait','Retry later');
 		return $this->request( 'GET', '/v1/invoices/public/' . rawurlencode( $invoice_id ) );
 	}
 
@@ -59,6 +74,18 @@ class Pay77_API_Client {
 		$this->log( sprintf( '%s %s %s', $method, $url, null !== $body ? $args['body'] : '' ) );
 
 		$response = wp_remote_request( $url, $args );
+        if ($method==='GET' && strpos($url,'/invoices/public/')!==false){
+            $http=is_wp_error($response)?0:(int)wp_remote_retrieve_response_code($response);
+            $retry=$http?wp_remote_retrieve_header($response,'retry-after'):'';
+            if ($http===429 || ($http===503 && $retry!=='')){
+                self::$pause110=max($http===429?10:5,self::delay110(is_string($retry)?$retry:'',time()));
+                if($http===429)set_transient('pay77_slow_'.hash('sha256',$url),1,180);
+                set_transient('pay77_delay_'.hash('sha256',$this->base_url.'|'.$this->api_key),time()+self::$pause110,self::$pause110);
+            }
+            if(get_transient('pay77_slow_'.hash('sha256',$url)))self::$pause110=max(10,self::$pause110);
+            if(class_exists('Pay77Wait110_WooCommerce'))Pay77Wait110_WooCommerce::http($http,is_string($retry)?$retry:'');
+
+        }
 
 		if ( is_wp_error( $response ) ) {
 			$this->log( 'Transport error: ' . $response->get_error_message(), 'error' );

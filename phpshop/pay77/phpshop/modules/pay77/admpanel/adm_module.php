@@ -68,7 +68,7 @@ function actionStart() {
     }
 
     $Tab1 = $message;
-    $Tab1 .= $PHPShopGUI->setField('Базовый URL API', $PHPShopGUI->setInputText(false, 'api_base_url_new', $data['api_base_url'], 400, 'Меняйте только по просьбе поддержки 77 Pay, например для тестового окружения. По умолчанию https://77.me/api.'));
+    $Tab1 .= $PHPShopGUI->setField('Базовый URL API', $PHPShopGUI->setInputText(false, 'api_base_url_new', $data['api_base_url'], 400, 'Меняйте только по просьбе поддержки 77 Pay, например для тестового окружения. По умолчанию https://app.77.me/api.'));
     $Tab1 .= $PHPShopGUI->setField('API-ключ', $PHPShopGUI->setInputText(false, 'api_key_new', $data['api_key'], 400));
     $Tab1 .= $PHPShopGUI->setField('Публичный ключ вебхука (PEM)', $PHPShopGUI->setTextarea('public_key_new', $data['public_key']));
     $Tab1 .= $PHPShopGUI->setField('Принимаемые криптовалюты', $PHPShopGUI->setInputText(false, 'accepted_crypto_new', $data['accepted_crypto'], 400, 'Тикеры через запятую, например USDT,TON,BTC. Пусто — все доступные в 77 Pay.'));

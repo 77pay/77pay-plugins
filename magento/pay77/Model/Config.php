@@ -10,7 +10,7 @@ use Magento\Store\Model\ScopeInterface;
 class Config
 {
     public const CODE = 'pay77';
-    public const DEFAULT_BASE_URL = 'https://77.me/api';
+    public const DEFAULT_BASE_URL = 'https://app.77.me/api';
     public const ACTION_NONE = 'none';
     public const ACTION_CANCEL = 'cancel';
     public const ACTION_HOLD = 'hold';
@@ -43,7 +43,9 @@ class Config
     {
         $url = trim((string) $this->value('api_base_url', $storeId));
 
-        return rtrim($url !== '' ? $url : self::DEFAULT_BASE_URL, '/');
+$url = rtrim($url !== '' ? $url : self::DEFAULT_BASE_URL, '/');
+        if ($url === 'https://77.me/api') { $url = 'https://app.77.me/api'; }
+        return $url;
     }
 
     public function publicKey($storeId = null): string

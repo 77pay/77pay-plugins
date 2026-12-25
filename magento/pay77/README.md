@@ -1,3 +1,5 @@
+# 77 Pay 1.1.0 · magento
+
 # 77 Pay for Magento 2
 
 Payment module `Pay77_Payment` for Magento Open Source / Adobe Commerce 2.4.4+ (PHP 8.1–8.5, depending on the Magento release) built on the 77 Pay public invoices API. The customer picks 77 Pay at checkout, the order is placed in the "Pending Payment" state, the module creates a public invoice and redirects to the 77 Pay payment page. The order status is driven by the API, never by the redirect alone.
@@ -7,7 +9,7 @@ Payment module `Pay77_Payment` for Magento Open Source / Adobe Commerce 2.4.4+ (
 1. The checkout renderer places the order through the standard `placeOrder` flow; the gateway `initialize` command puts the order into `pending_payment` and suppresses the order confirmation e-mail. The browser is then sent to `pay77/redirect`, which inserts a row into `pay77_invoice` (order, random token, expected amount and currency), creates the invoice through `POST /v1/invoices/public` with the `X-API-KEY` header and redirects to `payment_url`. If the invoice cannot be created the order is cancelled with a comment, the quote is restored and the customer is back in the cart with the error.
 2. 77 Pay calls the webhook `pay77/webhook`. The handler finds the row by `uid`, optionally verifies the RSA-SHA256 signature and re-reads the invoice through `GET /v1/invoices/public/INV<uid>`. Only the API response changes the order.
 3. The return URLs point at `pay77/result` with the order increment id and token, run the same API read and forward to the standard success page, or restore the quote and show a "payment not completed" message.
-4. The cron job `pay77_sync_pending` (every 5 minutes, group `default`) re-reads pending invoices of the last two days, so a webhook that never arrives only delays the confirmation. Magento cron must be running.
+4. The cron job `pay77_sync_pending` (every 5 minutes, group `default`) re-reads pending invoices, so a webhook that never arrives only delays the confirmation. Magento cron must be running.
 5. The order view in the admin gets a "Re-check 77 Pay invoice" button (ACL `Pay77_Payment::sync`); the payment block shows the invoice id, its last status and the payment page URL.
 
 Status mapping (actions configurable in Stores > Configuration > Sales > Payment Methods > 77 Pay):
@@ -36,39 +38,33 @@ bin/magento setup:static-content:deploy -f
 bin/magento cache:flush
 ```
 
-Manual: build the archive with `bin/build-zip.sh` and unpack it into the Magento root (it contains `app/code/Pay77/Payment`), then run the same `bin/magento` commands.
+Manual: unpack this Composer package directly into `app/code/Pay77/Payment`, then run the same `bin/magento` commands.
 
 Then in Stores > Configuration > Sales > Payment Methods > 77 Pay: enable the method, paste the API key of an approved merchant account, optionally the webhook public key, tick the accepted cryptocurrencies and review the actions. Copy the webhook URL shown at the bottom of the section into the merchant account settings in the 77 Pay dashboard.
 
 ## Constraints imposed by the API
 
 * Return URLs must be absolute `http(s)` URLs shorter than 500 characters and must not point at localhost, private ranges or `.local`/`.internal` hosts.
-* The signature header is sent as `HTTP_PAYLOAD_SIGNATURE`; nginx drops it unless `underscores_in_headers on;` is set. The module checks several spellings and always falls back to the API read.
+## Webhook transport and verification
 
-## Layout
+Use the exact HTTPS webhook URL from the gateway settings. Allow POST there without a browser challenge, login or redirect. Keep the original request body intact and paste the merchant's PEM public key into the gateway. Never upload a private key.
 
-```
-registration.php, composer.json, etc/module.xml   module registration
-etc/config.xml, etc/payment.xml, etc/di.xml       method defaults, payment group, gateway adapter, command pool, logger
-etc/adminhtml/system.xml                          settings
-etc/db_schema.xml                                 pay77_invoice table
-etc/crontab.xml                                   pending invoices re-check
-etc/frontend/routes.xml, etc/adminhtml/routes.xml pay77 front name for storefront and admin
-Gateway/Command/Initialize.php                    pending_payment state on order placement
-Model/Config.php                                  settings accessor
-Model/Client.php                                  API client, signature verification, status constants
-Model/InvoiceStore.php                            pay77_invoice table access
-Model/InvoiceManager.php                          invoice creation for an order
-Model/OrderSync.php                               invoice status -> order state, Magento invoice, e-mails
-Model/Ui/ConfigProvider.php                       checkout config (title, description, redirect and logo URLs)
-Controller/Redirect/Index.php                     creates the invoice, redirects
-Controller/Webhook/Index.php                      webhook endpoint (CSRF exempt)
-Controller/Result/Index.php                       customer return
-Controller/Adminhtml/Order/Sync.php               manual re-check from the order view
-Plugin/OrderViewButton.php                        the button on the order view
-Cron/SyncPending.php                              cron job
-Block/Info.php                                    payment info block (order view, e-mails)
-Block/Adminhtml/System/Config/WebhookUrl.php      webhook URL field
-view/frontend/...                                 checkout renderer, template, logo
-i18n/                                             en_US, ru_RU
-```
+77 Pay sends HTTP_PAYLOAD_SIGNATURE. PHP normally exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE in $_SERVER. The plugin also accepts Payload-Signature and X-Payload-Signature. Forward only one spelling. Check every proxy between the sender and PHP.
+
+* Caddy builds supporting expected_underscore_headers: add the line expected_underscore_headers HTTP_PAYLOAD_SIGNATURE inside the global servers block. Validate the Caddyfile before reloading. Limit forwarding to the webhook route.
+* nginx: if the header is dropped, set underscores_in_headers on; in the relevant server context (check the default virtual host for the listener). Validate with nginx -t before reloading.
+* Check the names of received headers without logging their values. A test POST with a dummy signature checks transport only. For a known invoice the plugin always fetches the invoice from https://app.77.me/api, even if the signature is absent or invalid. HTTP 200 alone does not prove signature verification. Check the signature verification log, payment amount, currency and order status on a dedicated test merchant. A repeat notification must not create another payment.
+
+
+
+## Webhook and recovery
+Use a dedicated merchant and HTTPS. Configure its public PEM key. Keep API keys outside the archive. Send POST requests directly to the configured callback without login, redirects or a browser challenge. Preserve the raw request body and the header HTTP_PAYLOAD_SIGNATURE. PHP normally exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. A header named Payload-Signature appears as HTTP_PAYLOAD_SIGNATURE. Check header names only. Do not log signature values, tokens, private URLs or request bodies. For Caddy versions supporting expected_underscore_headers, allow HTTP_PAYLOAD_SIGNATURE in the servers configuration. Verify delivery through the public proxy.
+
+Browser checks use the server API. The background task must run even when the customer closes the tab. Run PHP and cron as the same account on a single node. Set PAY77_LOCK_DIR to a private writable directory outside the web root, shared by those processes. The default local read budget is 45 per minute. A 429 pauses reads for at least 10 seconds, longer when Retry-After requires it. Reconcile any ambiguous posting against both systems before taking action. Never ask a customer to pay a second time to fix delivery.
+
+## Upgrade and verification
+Back up code, database, configuration and private state. Replace only this module and preserve existing invoice records. First test on an isolated copy. Confirm the on-screen amount and currency, then verify one local posting, delivery of the signed paid notification, duplicate handling, and background recovery with the browser closed. Check logs for rate limits. Restore the previous code and reconcile changes if rollback is needed. Do not restore an old payment database over live postings.
+
+When the webhook signature is missing or invalid the notification can trigger an API lookup. Its contents cannot authorize a payment.
+
+Run bin/magento cron:run every minute as the filesystem owner or use the existing Magento cron installation. Check pay77_sync_pending in cron_schedule.

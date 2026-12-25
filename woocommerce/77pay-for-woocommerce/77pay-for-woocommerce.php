@@ -3,7 +3,7 @@
  * Plugin Name: 77 Pay for WooCommerce
  * Plugin URI: https://77.me
  * Description: Accept cryptocurrency payments in WooCommerce through 77 Pay invoices.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: 77
  * Author URI: https://77.me
  * Text Domain: 77pay-for-woocommerce
@@ -18,13 +18,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PAY77_VERSION', '1.0.0' );
+define( 'PAY77_VERSION', '1.1.0' );
 define( 'PAY77_PLUGIN_FILE', __FILE__ );
 define( 'PAY77_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PAY77_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'PAY77_GATEWAY_ID', 'pay77' );
 define( 'PAY77_CRON_HOOK', 'pay77_sync_pending_orders' );
-define( 'PAY77_CRON_INTERVAL', 'pay77_every_five_minutes' );
+define( 'PAY77_CRON_INTERVAL', 'pay77_every_minute' );
 
 register_activation_hook( __FILE__, 'pay77_activate' );
 register_deactivation_hook( __FILE__, 'pay77_deactivate' );
@@ -43,15 +43,18 @@ function pay77_deactivate() {
 }
 
 function pay77_schedule_cron() {
-	if ( ! wp_next_scheduled( PAY77_CRON_HOOK ) ) {
+	if ( wp_next_scheduled( PAY77_CRON_HOOK ) && wp_get_schedule( PAY77_CRON_HOOK ) !== PAY77_CRON_INTERVAL ) {
+        wp_clear_scheduled_hook( PAY77_CRON_HOOK );
+    }
+    if ( ! wp_next_scheduled( PAY77_CRON_HOOK ) ) {
 		wp_schedule_event( time() + MINUTE_IN_SECONDS, PAY77_CRON_INTERVAL, PAY77_CRON_HOOK );
 	}
 }
 
 function pay77_cron_schedules( $schedules ) {
 	$schedules[ PAY77_CRON_INTERVAL ] = array(
-		'interval' => 5 * MINUTE_IN_SECONDS,
-		'display'  => __( 'Every five minutes (77 Pay)', '77pay-for-woocommerce' ),
+		'interval' => MINUTE_IN_SECONDS,
+		'display'  => __( 'Every minute (77 Pay)', '77pay-for-woocommerce' ),
 	);
 
 	return $schedules;
@@ -130,3 +133,23 @@ function pay77_gateway() {
 
 	return isset( $gateways[ PAY77_GATEWAY_ID ] ) ? $gateways[ PAY77_GATEWAY_ID ] : null;
 }
+
+add_action('woocommerce_api_pay77_status110', static function(){
+    nocache_headers();
+    $id=isset($_POST['id']) ? absint($_POST['id']) : 0;
+    $key=isset($_POST['key']) && is_string($_POST['key']) ? wc_clean(wp_unslash($_POST['key'])) : '';
+    $order=$id ? wc_get_order($id) : false;
+    if (!$order || !$key || !hash_equals($order->get_order_key(),$key) || $order->get_payment_method()!=='pay77') {
+        wp_send_json(array('stop'=>true),403);
+    }
+    if (!$order->has_status('pending')) wp_send_json(array('wait'=>0,'done'=>true));
+    require_once __DIR__.'/includes/Wait110.php';
+    $gateway=pay77_gateway();
+    $uid=$order->get_meta(Pay77_Order_Sync::META_UID);
+    if (!$gateway || !$uid) wp_send_json(array('stop'=>true));
+    if (Pay77Wait110_WooCommerce::claim($uid,time())) {
+        Pay77_Order_Sync::sync_order($order,$gateway);
+        $order=wc_get_order($id);
+    }
+    wp_send_json(array('wait'=>max(5,Pay77Wait110_WooCommerce::$delay,Pay77_API_Client::$pause110),'stop'=>Pay77Wait110_WooCommerce::$delay===0,'done'=>$order && !$order->has_status('pending')));
+});

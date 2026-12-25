@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS `phpshop_modules_pay77_system` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `title` varchar(255) NOT NULL DEFAULT 'Оплатить через 77 Pay',
-  `api_base_url` varchar(255) NOT NULL DEFAULT 'https://77.me/api',
+  `api_base_url` varchar(255) NOT NULL DEFAULT 'https://app.77.me/api',
   `api_key` varchar(128) NOT NULL DEFAULT '',
   `public_key` text,
   `accepted_crypto` varchar(255) NOT NULL DEFAULT '',
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS `phpshop_modules_pay77_system` (
   `auto_redirect` enum('0','1') NOT NULL DEFAULT '1',
   `debug` enum('0','1') NOT NULL DEFAULT '0',
   `cron_token` varchar(64) NOT NULL DEFAULT '',
-  `version` varchar(64) DEFAULT '1.0.0',
+  `version` varchar(64) DEFAULT '1.1.0',
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM;
 
