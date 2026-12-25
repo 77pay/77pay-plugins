@@ -1,7 +1,6 @@
 <?php
 /**
  * Plugin Name: 77 Pay for WooCommerce
- * Plugin URI: https://77.me
  * Description: Accept cryptocurrency payments in WooCommerce through 77 Pay invoices.
  * Version: 1.1.0
  * Author: 77
