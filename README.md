@@ -1,8 +1,12 @@
 # 77 Pay plugins
 
-Accept cryptocurrency payments through [77 Pay](https://77.me). Customers choose a currency and network on a hosted invoice. The plugin checks the invoice through the API before marking an order as paid.
+Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
 
-The plugins are free. Payment processing costs 1% per transaction. The minimum payment is the equivalent of USD 1.
+- **Processing fees** range from **0.3% to 1%** per transaction. The minimum payment is the equivalent of USD 1.
+- **Supported assets** include Bitcoin (BTC), Ethereum (ETH), Tether (USDT), USD Coin (USDC), Solana (SOL), Toncoin (TON), Litecoin (LTC), Monero (XMR), BNB, TRON (TRX) and DAI.
+- **Networks** include Bitcoin, Ethereum (ERC-20), TRON (TRC-20), BNB Smart Chain (BEP-20), Solana, Polygon, Arbitrum and TON. Available networks depend on the asset and merchant settings.
+
+The plugins are free to install.
 
 ## 1.1.0 downloads
 

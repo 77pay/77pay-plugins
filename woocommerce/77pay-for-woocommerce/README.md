@@ -1,8 +1,10 @@
-# 77 Pay 1.1.0 · woo
+# 77 Pay for WooCommerce 1.1.0
 
-# 77 Pay for WooCommerce
+Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
 
-WooCommerce payment gateway built on the 77 Pay public invoices API. The customer is redirected to the 77 Pay payment page, pays in crypto and comes back to the store. The order is confirmed from the API, never from the redirect alone.
+- **Processing fees** range from **0.3% to 1%** per transaction. The minimum payment is the equivalent of USD 1.
+- **Supported assets** include Bitcoin (BTC), Ethereum (ETH), Tether (USDT), USD Coin (USDC), Solana (SOL), Toncoin (TON), Litecoin (LTC), Monero (XMR), BNB, TRON (TRX) and DAI.
+- **Networks** include Bitcoin, Ethereum (ERC-20), TRON (TRC-20), BNB Smart Chain (BEP-20), Solana, Polygon, Arbitrum and TON. Available networks depend on the asset and merchant settings.
 
 ## How it works
 

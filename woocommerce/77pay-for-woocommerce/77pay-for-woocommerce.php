@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: 77 Pay for WooCommerce
- * Description: Accept cryptocurrency payments in WooCommerce through 77 Pay invoices.
+ * Description: Accept BTC, ETH and USDT across networks such as Ethereum and TRON. Automatic conversion to stablecoins available. Fees range from 0.3% to 1%.
  * Version: 1.1.0
  * Author: 77
  * Author URI: https://77.me

@@ -2,7 +2,7 @@
 global $_MODULE;
 $_MODULE = [];
 $_MODULE['<{pay77}prestashop>pay77_79f9448d0bb657d6b6552d7133e45a16'] = '77 Pay';
-$_MODULE['<{pay77}prestashop>pay77_fee3a7e1f4d1bcaff148e645e6d4dd06'] = 'Приём оплаты криптовалютой через счета 77 Pay.';
+$_MODULE['<{pay77}prestashop>pay77_db8003497de3dda7e7627b452094a9b6'] = 'Принимайте BTC, ETH, USDT и USDC через 77 Pay. Среди доступных сетей — Ethereum, TRON и Solana. Есть автоконвертация в стейблкоины. Комиссия — 0,3–1%.';
 $_MODULE['<{pay77}prestashop>pay77_dfa66eadb29e4429cd80ed566d4224b8'] = 'Удалить 77 Pay? Таблица соответствия счетов будет удалена.';
 $_MODULE['<{pay77}prestashop>pay77_f38f5974cdc23279ffe6d203641a8bdf'] = 'Настройки сохранены.';
 $_MODULE['<{pay77}prestashop>pay77_b2558ec19fd602d95f72841ed07934ef'] = 'Укажите API-ключ.';

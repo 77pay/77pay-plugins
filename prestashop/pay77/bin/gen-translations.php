@@ -5,7 +5,7 @@ $module = basename(current(array_filter(glob($root . '/*.php'), fn ($f) => basen
 
 $russian = [
     '77 Pay' => '77 Pay',
-    'Accept cryptocurrency payments through 77 Pay invoices.' => 'Приём оплаты криптовалютой через счета 77 Pay.',
+    'Accept BTC, ETH, USDT and USDC with 77 Pay. Network options include Ethereum, TRON and Solana. Enable automatic conversion to stablecoins. Fees range from 0.3% to 1%.' => 'Принимайте BTC, ETH, USDT и USDC через 77 Pay. Среди доступных сетей — Ethereum, TRON и Solana. Есть автоконвертация в стейблкоины. Комиссия — 0,3–1%.',
     'Uninstall 77 Pay? The invoice mapping table will be removed.' => 'Удалить 77 Pay? Таблица соответствия счетов будет удалена.',
     'Settings updated.' => 'Настройки сохранены.',
     'API key is required.' => 'Укажите API-ключ.',

@@ -9,8 +9,8 @@ msgid "77 Pay"
 msgstr "77 Pay"
 
 msgctxt "Addons::description::pay77"
-msgid "Accept cryptocurrency payments through 77 Pay invoices."
-msgstr "Accept cryptocurrency payments through 77 Pay invoices."
+msgid "Accept BTC, ETH, USDT and USDC with 77 Pay. Network options include Ethereum, TRON and Solana. Enable automatic conversion to stablecoins. Fees range from 0.3% to 1%."
+msgstr "Accept BTC, ETH, USDT and USDC with 77 Pay. Network options include Ethereum, TRON and Solana. Enable automatic conversion to stablecoins. Fees range from 0.3% to 1%."
 
 msgctxt "Languages::processor_description_pay77"
 msgid "77 Pay: cryptocurrency invoices"

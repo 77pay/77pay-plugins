@@ -8,15 +8,18 @@ Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Accept cryptocurrency payments in WooCommerce through 77 Pay invoices.
+Accept BTC, ETH and USDT across networks such as Ethereum and TRON. Automatic conversion to stablecoins available. Fees range from 0.3% to 1%.
 
 == Description ==
 
-77 Pay for WooCommerce adds a redirect payment method to your store. At checkout the plugin creates a 77 Pay invoice for the order total in your store currency, sends the customer to the 77 Pay payment page and marks the order as paid as soon as 77 Pay confirms the payment.
+Customers choose a cryptocurrency and network on the 77 Pay payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
 
-* Invoices in the store fiat currency, converted to crypto at payment time, or fixed crypto amounts when the store currency is a crypto ticker.
-* Restrict the cryptocurrencies a customer may pay with, or accept everything 77 Pay offers.
-* Webhook notifications with RSA signature verification plus a one minute fallback check of pending orders.
+* **Processing fees** range from **0.3% to 1%** per transaction. The minimum payment is the equivalent of USD 1.
+* **Supported assets** include Bitcoin (BTC), Ethereum (ETH), Tether (USDT), USD Coin (USDC), Solana (SOL), Toncoin (TON), Litecoin (LTC), Monero (XMR), BNB, TRON (TRX) and DAI.
+* **Networks** include Bitcoin, Ethereum (ERC-20), TRON (TRC-20), BNB Smart Chain (BEP-20), Solana, Polygon, Arbitrum and TON. Available networks depend on the asset and merchant settings.
+
+The extension is free to install. You need an approved 77 Pay merchant account and an API key.
+
 * Compatible with High-Performance Order Storage and the block based checkout.
 * Works with WooCommerce Subscriptions through manual renewals.
 

@@ -1,5 +1,13 @@
 # 77 Pay 1.1.0 · openmage
 
+Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
+
+- **Processing fees** range from **0.3% to 1%** per transaction. The minimum payment is the equivalent of USD 1.
+- **Supported assets** include Bitcoin (BTC), Ethereum (ETH), Tether (USDT), USD Coin (USDC), Solana (SOL), Toncoin (TON), Litecoin (LTC), Monero (XMR), BNB, TRON (TRX) and DAI.
+- **Networks** include Bitcoin, Ethereum (ERC-20), TRON (TRC-20), BNB Smart Chain (BEP-20), Solana, Polygon, Arbitrum and TON. Available networks depend on the asset and merchant settings.
+
+## Setup and compatibility
+
 Merge app/ into the OpenMage root, clear cache and enable 77 Pay in System > Configuration > Payment Methods. Set PAY77_KEY in the process environment. Use the standard checkout and matching order and base currencies. Target OpenMage 20.19.6.
 Callback path /pay77/index/notify/ including the trailing slash. Check routing if rewrites are disabled.
 Run every minute as the PHP user with an overlap lock

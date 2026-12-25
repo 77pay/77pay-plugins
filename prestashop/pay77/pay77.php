@@ -46,7 +46,7 @@ class Pay77 extends PaymentModule
         parent::__construct();
 
         $this->displayName = $this->l('77 Pay');
-        $this->description = $this->l('Accept cryptocurrency payments through 77 Pay invoices.');
+        $this->description = $this->l('Accept BTC, ETH, USDT and USDC with 77 Pay. Network options include Ethereum, TRON and Solana. Enable automatic conversion to stablecoins. Fees range from 0.3% to 1%.');
         $this->confirmUninstall = $this->l('Uninstall 77 Pay? The invoice mapping table will be removed.');
     }
 

@@ -1,5 +1,13 @@
 # 77 Pay 1.1.0 · whmcs
 
+Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
+
+- **Processing fees** range from **0.3% to 1%** per transaction. The minimum payment is the equivalent of USD 1.
+- **Supported assets** include Bitcoin (BTC), Ethereum (ETH), Tether (USDT), USD Coin (USDC), Solana (SOL), Toncoin (TON), Litecoin (LTC), Monero (XMR), BNB, TRON (TRX) and DAI.
+- **Networks** include Bitcoin, Ethereum (ERC-20), TRON (TRC-20), BNB Smart Chain (BEP-20), Solana, Polygon, Arbitrum and TON. Available networks depend on the asset and merchant settings.
+
+## Setup and compatibility
+
 WHMCS 8.13.9 and 9.1. Merge modules/ into the WHMCS root. Enable 77 Pay under Payment Gateways and enter the API key in the gateway settings.
 Callback path /modules/gateways/callback/pay77.php
 Run every minute as the PHP user with an overlap lock
