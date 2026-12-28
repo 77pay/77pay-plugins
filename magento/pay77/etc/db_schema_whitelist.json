@@ -10,6 +10,7 @@
             "payment_url": true,
             "expected_amount": true,
             "expected_currency": true,
+            "pay77_quote": true,
             "last_status": true,
             "created_at": true,
             "updated_at": true

@@ -4,7 +4,7 @@
         <section id="payment">
             <group id="pay77" translate="label" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>77 Pay (cryptocurrency)</label>
-                <comment>Customers are redirected to the 77 Pay payment page. Orders are confirmed from the 77 Pay API: by webhook and by a cron re-check every 5 minutes.</comment>
+                <comment>Customers are redirected to the 77 Pay payment page. Orders are confirmed from the 77 Pay API: by webhook and by a cron re-check every minute.</comment>
                 <field id="active" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Enabled</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -27,13 +27,29 @@
                 </field>
                 <field id="public_key" translate="label comment" type="textarea" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Webhook public key (PEM)</label>
-                    <comment>Optional. Used to verify the RSA-SHA256 webhook signature. Forward HTTP_PAYLOAD_SIGNATURE unchanged through every proxy. PHP exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. The invoice is re-read from the API.</comment>
+                    <backend_model>Pay77\Payment\Model\PublicKey</backend_model>
+                    <comment>Paste the complete public key to verify the RSA-SHA256 webhook signature. Forward HTTP_PAYLOAD_SIGNATURE unchanged through every proxy. PHP exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. The invoice is re-read from the API.</comment>
                 </field>
                 <field id="accepted_crypto" translate="label comment" type="multiselect" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
                     <label>Accepted cryptocurrencies</label>
                     <source_model>Pay77\Payment\Model\Source\Crypto</source_model>
                     <can_be_empty>1</can_be_empty>
                     <comment>Leave empty to accept every cryptocurrency enabled for the merchant account.</comment>
+                </field>
+                <field id="fee_payer" translate="label comment" type="select" sortOrder="71" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Who covers the fee?</label><source_model>Pay77\Payment\Model\FeePayer</source_model><comment>Customer adds the 77 Pay fee at checkout. Merchant pays by default.</comment>
+                </field>
+                <field id="invoice_title" translate="label comment" type="text" sortOrder="72" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Invoice title template</label><comment>Use {order_id}, {store_name}, {amount}, {currency}. Leave blank for the original text.</comment>
+                </field>
+                <field id="invoice_description" translate="label comment" type="textarea" sortOrder="73" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Invoice description template</label><comment>Use {order_id}, {store_name}, {amount}, {currency}. Leave blank for the original text.</comment>
+                </field>
+                <field id="success_url" translate="label comment" type="text" sortOrder="74" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Success URL</label><comment>Use your thank-you page or leave blank for the default. Example: https://shop.example/thank-you?order={order_id}  {order_id} is replaced with the order or invoice number.</comment>
+                </field>
+                <field id="fail_url" translate="label comment" type="text" sortOrder="75" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Fail URL</label><comment>Use your payment retry page or leave blank for the default. Example: https://shop.example/retry?order={order_id}  {order_id} is replaced with the order or invoice number.</comment>
                 </field>
                 <field id="expiration_time" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Invoice lifetime, minutes</label>
@@ -74,6 +90,11 @@
                 <field id="sort_order" translate="label" type="text" sortOrder="160" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Sort order</label>
                     <frontend_class>validate-number</frontend_class>
+                </field>
+                <field id="paid_status" translate="label comment" type="select" sortOrder="165" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Order status after payment</label>
+                    <source_model>Pay77\Payment\Model\PaidStatus</source_model>
+                    <comment>Only statuses assigned to Processing are available. This does not ship an order.</comment>
                 </field>
                 <field id="debug" translate="label comment" type="select" sortOrder="170" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Debug log</label>

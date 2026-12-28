@@ -83,9 +83,19 @@ $url = rtrim($url !== '' ? $url : self::DEFAULT_BASE_URL, '/');
         return (string) $this->value('mismatch_action', $storeId) ?: self::ACTION_HOLD;
     }
 
+    public function paidStatus($storeId = null): string
+    {
+        return (string) $this->value('paid_status', $storeId);
+    }
+
     public function isDebug($storeId = null): bool
     {
         return (bool) $this->value('debug', $storeId);
+    }
+
+    public function invoiceSetting(string $field, $storeId = null): string
+    {
+        return (string) $this->value($field, $storeId);
     }
 
     private function value(string $field, $storeId = null)

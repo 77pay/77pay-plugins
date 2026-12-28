@@ -1,0 +1,3 @@
+899933910cea37f22b1b1f41f77cdd8c6a75bf3570cca79cadfa5066d17845ab  77pay-woocommerce-1.2.1.zip
+684c74e3b99621222fec1eabf675574a0e40a6abedc50f81651cceb6fd3e88b1  77pay-magento2-1.2.1.zip
+c5ff669b48e48c26e480acff1c066f9241cd1e18e10f97cac34fbf209a0dd8f2  pay77-module-payment-1.2.1.zip

@@ -66,15 +66,16 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
             return $this->respond(404, 'Order not found');
         }
 
-        $publicKey = $this->config->publicKey();
-        if ($publicKey !== '') {
-            $signature = Client::signatureFromServer($this->request->getServer()->toArray());
-            if (Client::verifySignature($raw, $signature, $publicKey)) { $GLOBALS['Pay77Wait110_Magento_verified']=true;
-                $this->logger->debug('Webhook signature verified for order #' . $row['increment_id']);
-            } else {
-                $this->logger->notice('Webhook signature could not be verified for order #' . $row['increment_id'] . '; falling back to the API lookup.');
-            }
+        $order = $this->orderSync->loadOrder($row);
+        if (!$order) {
+            return $this->respond(503, 'Order unavailable');
         }
+        $publicKey = $this->config->publicKey((int) $order->getStoreId());
+        $signature = Client::signatureFromServer($this->request->getServer()->toArray());
+        if (!Client::verifySignature($raw, $signature, $publicKey)) {
+            return $this->respond(403, 'Invalid signature');
+        }
+        $GLOBALS['Pay77Wait110_Magento_verified']=true;
 
         try {
             $invoice = $this->orderSync->sync($row);

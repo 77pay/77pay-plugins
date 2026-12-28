@@ -30,22 +30,20 @@ class Pay77_Webhook_Handler {
 			self::respond( 400, 'Missing invoice uid' );
 		}
 
+		$public_key = trim( (string) $gateway->get_option( 'public_key' ) );
+		$signature = self::signature_from_request();
+		if (!self::verify_signature( (string) $raw, $signature, $public_key )) {
+		    self::respond(403, 'Invalid signature');
+		}
+		$verified = true;
+
 		$order = Pay77_Order_Sync::find_order_by_uid( $uid );
 		if ( ! $order ) {
 			$gateway->log( 'Webhook for unknown invoice uid ' . $uid, 'warning' );
 			self::respond( 404, 'Order not found' );
 		}
 
-		$verified=false; $public_key = trim( (string) $gateway->get_option( 'public_key' ) );
-		if ( '' !== $public_key ) {
-			$signature = self::signature_from_request();
-			if ( self::verify_signature( (string) $raw, $signature, $public_key ) ) {
-				$verified=true; $gateway->log( 'Webhook signature verified for order #' . $order->get_id() );
-			} else {
-				$gateway->log( 'Webhook signature could not be verified for order #' . $order->get_id() . '; falling back to the API lookup.', 'warning' );
-			}
-		}
-
+		Pay77_Connection::record_webhook( $gateway );
 		$result = Pay77_Order_Sync::sync_order( $order, $gateway, $verified );
 		if ( is_wp_error( $result ) ) {
 			$gateway->log( 'Webhook sync failed for order #' . $order->get_id() . ': ' . $result->get_error_message(), 'error' );

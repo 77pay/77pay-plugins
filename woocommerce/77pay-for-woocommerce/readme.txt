@@ -4,7 +4,7 @@ Tags: woocommerce, payments, crypto, cryptocurrency, usdt
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,8 +27,14 @@ The extension is free to install. You need an approved 77 Pay merchant account a
 
 1. Upload the plugin folder to `/wp-content/plugins/` or install the zip through Plugins > Add New.
 2. Activate the plugin.
-3. In the 77 Pay dashboard open your approved merchant account, generate an API key and set the webhook URL shown in the plugin settings.
-4. Go to WooCommerce > Settings > Payments > 77 Pay, paste the API key and enable the method.
+3. In the 77 Pay dashboard open your approved merchant account, generate an API key and download the webhook public key.
+4. Go to WooCommerce > Settings > Payments > 77 Pay, paste the API key and the full PEM public key from the same merchant, and save. Enable 77 Pay at checkout is checked by default on new installations.
+5. Copy the HTTPS webhook URL to the merchant dashboard. With the gateway enabled and a public HTTPS webhook, Test connection creates a real USD 1 order and invoice. If the customer covers the fee, the payment amount is higher. Payment is optional. Refresh the settings one minute after paying.
+6. Optional: set Success URL and Fail URL under Redirect settings. Use {order_id} in a path or query. Restore default URLs and save to use WooCommerce links again. A redirect is never proof of payment.
+
+== External services ==
+
+This extension connects to 77 Pay to check credentials, retrieve supported currencies, create payment invoices and confirm payment status. It sends the merchant API key, order reference, amount, currency, invoice text, payment options and return URLs as needed. Customers complete payment on the hosted payment page. Review the service terms and privacy information on https://77.me before activating the gateway.
 
 == Frequently Asked Questions ==
 
@@ -44,13 +50,23 @@ Use the exact HTTPS webhook URL from the gateway settings. Allow POST there with
 
 * Caddy builds supporting expected_underscore_headers: add the line expected_underscore_headers HTTP_PAYLOAD_SIGNATURE inside the global servers block. Validate the Caddyfile before reloading. Limit forwarding to the webhook route.
 * nginx: if the header is dropped, set underscores_in_headers on; in the relevant server context (check the default virtual host for the listener). Validate with nginx -t before reloading.
-* Check the names of received headers without logging their values. A test POST with a dummy signature checks transport only. For a known invoice the plugin always fetches the invoice from https://app.77.me/api, even if the signature is absent or invalid. HTTP 200 alone does not prove signature verification. Check the signature verification log, payment amount, currency and order status on a dedicated test merchant. A repeat notification must not create another payment.
+* Check the names of received headers without logging their values. A test POST with a dummy signature checks transport only. A missing or invalid signature is rejected before the invoice lookup. HTTP 200 alone does not prove signature verification. Check the signature verification log, payment amount, currency and order status on a dedicated test merchant. A repeat notification must not create another payment.
 
 = Can I test on localhost? =
 
 77 Pay rejects return URLs that point to localhost, private networks or `.local` hosts. Use a public hostname, for example through a tunnel, when testing.
 
 == Changelog ==
+
+= 1.2.1 =
+* Align the package version with the 77 Pay plugin suite.
+
+= 1.2.0 =
+* Configure the API key and webhook public key in WooCommerce and check the connection from the settings page.
+* Copy the webhook URL and see when the last signed notification arrived.
+* Create a real USD 1 test order and reuse its open invoice while it awaits payment.
+* Choose who covers the processing fee and customize invoice titles, descriptions and return URLs.
+* Customize accepted currencies, payment deadlines and paid order status.
 
 = 1.1.0 =
 * Adaptive API checks on return, shared rate limits, and background reconciliation.

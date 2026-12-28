@@ -8,8 +8,18 @@ use Magento\Framework\HTTP\Client\CurlFactory;
 
 class Client
 {
+    public static function validPublicKey($value) {
+        $pem = trim((string)$value);
+        if (!function_exists('openssl_pkey_get_public') ||
+            !preg_match('~^-----BEGIN PUBLIC KEY-----\s+[A-Za-z0-9+/=\s]+\s+-----END PUBLIC KEY-----$~D', $pem)) {
+            return false;
+        }
+        $key = openssl_pkey_get_public($pem);
+        return $key && openssl_pkey_get_details($key)['type'] === OPENSSL_KEYTYPE_RSA;
+    }
 
-    public const VERSION = '1.1.0';
+
+    public const VERSION = '1.2.1';
 
     public const PENDING_STATUSES = ['created', 'trade_initiated', 'searching_transaction', 'awaiting_confirmation', 'awaiting_crypto_currency'];
     public const FAILED_STATUSES = ['offer_not_found', 'trade_cancelled', 'init_trade_error', 'aml_fired'];
@@ -167,7 +177,7 @@ class Client
         }
 
         $encoded = $body !== null ? json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '';
-        $this->logger->debug(sprintf('%s %s %s', $method, $url, $encoded));
+        $this->logger->debug(sprintf('77 Pay API %s', $method));
 
         $curl = $this->curlFactory->create();
         $curl->setTimeout($this->timeout);
@@ -191,7 +201,7 @@ class Client
         $raw = (string) $curl->getBody();
         $data = json_decode($raw, true);
         $data = is_array($data) ? $data : [];
-        $this->logger->debug(sprintf('Response %d: %s', $status, $raw));
+        $this->logger->debug(sprintf('Response %d', $status));
 
         if ($status < 200 || $status >= 300) {
             return ['ok' => false, 'status' => $status, 'data' => $data, 'error' => self::errorMessage($status, $data)];

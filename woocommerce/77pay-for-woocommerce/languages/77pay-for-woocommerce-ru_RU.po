@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: 77 Pay for WooCommerce 1.0.0\n"
+"Project-Id-Version: 77 Pay for WooCommerce 1.2.1\n"
 "Language: ru_RU\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -169,3 +169,168 @@ msgstr "Публичный ключ вебхука (PEM)"
 
 msgid "Your 77 Pay payment is being confirmed. The order will be updated automatically once the payment is received."
 msgstr "Ваша оплата через 77 Pay подтверждается. Заказ обновится автоматически, как только платёж будет получен."
+
+msgid "Connection status"
+msgstr "Статус подключения"
+
+msgid "Test connection"
+msgstr "Проверить подключение"
+
+msgid "API connection"
+msgstr "Подключение к API"
+
+msgid "Not configured"
+msgstr "Не настроено"
+
+msgid "Connected \u00b7 read access"
+msgstr "Подключено · доступ на чтение"
+
+msgid "API check failed"
+msgstr "Ошибка проверки API"
+
+msgid "Public key"
+msgstr "Публичный ключ"
+
+msgid "Valid RSA format \u00b7 %d bits"
+msgstr "Формат RSA корректен · %d бит"
+
+msgid "Enter a valid PEM key"
+msgstr "Введите корректный ключ PEM"
+
+msgid "Signature verified"
+msgstr "Подпись проверена"
+
+msgid "Waiting for a signed notification"
+msgstr "Ожидание подписанного уведомления"
+
+msgid "Saved API key checked at %s UTC. A signed notification confirms the public key."
+msgstr "Сохранённый ключ API проверен в %s UTC. Публичный ключ подтвердится при получении подписанного уведомления."
+
+msgid "Webhook URL"
+msgstr "Адрес вебхука"
+
+msgid "Copied"
+msgstr "Скопировано"
+
+msgid "Copy URL"
+msgstr "Скопировать адрес"
+
+msgid "Paste this URL into Webhook URL for the same merchant in 77 Pay and save."
+msgstr "Вставьте адрес в поле Webhook URL того же мерчанта в 77 Pay и сохраните."
+
+msgid "A public HTTPS address is required. Do not register localhost. Only the keys will be checked."
+msgstr "Нужен публичный HTTPS-адрес. Не указывайте localhost. Сейчас можно проверить только ключи."
+
+msgid "Documentation"
+msgstr "Документация"
+
+msgid "The integration test is complete."
+msgstr "Проверка интеграции завершена."
+
+msgid "Pay test production invoice for 1 USD"
+msgstr "Оплатить реальный тестовый счёт на 1 USD"
+
+msgid "Payment is optional. Refresh this page one minute after paying. Do not pay twice."
+msgstr "Платить необязательно. Обновите страницу через минуту после оплаты. Не оплачивайте счёт повторно."
+
+msgid "Test connection checks the saved keys and creates a real 1 USD order and invoice. An open test is reused. Payment is optional."
+msgstr "Проверка подключения проверит сохранённые ключи и создаст реальный заказ и счёт на 1 USD. Открытый счёт используется повторно. Платить необязательно."
+
+msgid "Save changes before testing."
+msgstr "Перед проверкой сохраните изменения."
+
+msgid "Refresh this page and check the last order before retrying."
+msgstr "Обновите страницу и проверьте последний заказ перед повторной попыткой."
+
+msgid "Enable 77 Pay at checkout"
+msgstr "Показывать 77 Pay при оформлении заказа"
+
+msgid "In 77 Pay, open your merchant account and generate an API key. Copy it when it appears and keep it private."
+msgstr "В кабинете 77 Pay выберите мерчанта и создайте ключ API. Сразу скопируйте его и храните в секрете."
+
+msgid "Download the public key from the same merchant account. Paste the entire PEM including the BEGIN and END lines. Never paste a private key."
+msgstr "Скачайте публичный ключ того же мерчанта. Вставьте весь PEM со строками BEGIN и END. Не вставляйте закрытый ключ."
+
+msgid "Check the saved API key and RSA public key."
+msgstr "Проверьте сохранённый ключ API и публичный ключ RSA."
+
+msgid "Check the last test order in WooCommerce and 77 Pay before retrying. No automatic retry will be made."
+msgstr "Проверьте последний тестовый заказ в WooCommerce и 77 Pay. Повторного запроса автоматически не будет."
+
+msgid "Enter the API key and a complete RSA public key (PEM). Settings were not saved."
+msgstr "Укажите ключ API и полный публичный ключ RSA (PEM). Настройки не сохранены."
+
+msgid "77 Pay connection failed. Previous settings were kept."
+msgstr "Подключение к 77 Pay не удалось. Сохранены прежние настройки."
+
+msgid "Who covers the fee?"
+msgstr "Кто платит комиссию?"
+
+msgid "Merchant"
+msgstr "Продавец"
+
+msgid "Customer"
+msgstr "Покупатель"
+
+msgid "When the customer pays, 77 Pay adds its fee to the payment amount. The order total stays unchanged."
+msgstr "Если платит покупатель, 77 Pay добавляет комиссию к сумме платежа. Сумма заказа не меняется."
+
+msgid "Invoice title template"
+msgstr "Шаблон названия счёта"
+
+msgid "Invoice description template"
+msgstr "Шаблон описания счёта"
+
+msgid "Use {order_id}, {store_name}, {amount}, {currency}. Leave blank for the original text."
+msgstr "Используйте {order_id}, {store_name}, {amount}, {currency}. Оставьте поле пустым для стандартного текста."
+
+msgid "77 Pay adds a processing fee to the amount you pay."
+msgstr "77 Pay добавит комиссию к сумме платежа."
+
+msgid "Required"
+msgstr "Обязательно"
+
+msgid "Keys checked. No invoice created. A public HTTPS webhook URL is required for the 1 USD test."
+msgstr "Ключи проверены. Счёт не создан. Для теста на 1 USD нужен публичный HTTPS-адрес вебхука."
+
+msgid "Keys checked. No invoice created. Enable 77 Pay and save changes first."
+msgstr "Ключи проверены. Счёт не создан. Включите 77 Pay и сохраните настройки."
+
+msgid "Order #%1$d has no payment link (%2$s). Check 77 Pay before retrying. No automatic retry."
+msgstr "Для заказа №%1$d нет ссылки на оплату (%2$s). Проверьте счёт в 77 Pay перед повтором. Автоматического повтора не будет."
+
+msgid "Checkout settings"
+msgstr "Оформление заказа"
+
+msgid "Advanced settings"
+msgstr "Дополнительные настройки"
+
+msgid "Redirect settings"
+msgstr "Адреса возврата"
+
+msgid "Success URL"
+msgstr "URL после оплаты"
+
+msgid "Fail URL"
+msgstr "URL при ошибке оплаты"
+
+msgid "Restore default URLs"
+msgstr "Восстановить стандартные адреса"
+
+msgid "Use the WooCommerce default"
+msgstr "Стандартный адрес WooCommerce"
+
+msgid "Enter an HTTPS URL for %s or leave it blank. Use {order_id} only in the path or query."
+msgstr "Укажите HTTPS-адрес для поля «%s» или оставьте его пустым. Используйте {order_id} только в пути или параметрах."
+
+msgid "Use your thank-you page or leave blank for the default.<br>Example: <code>https://shop.example/thank-you?order={order_id}</code><br> {order_id} is replaced with the order or invoice number."
+msgstr "Укажите адрес страницы благодарности или оставьте поле пустым для стандартного возврата.<br>Пример: <code>https://shop.example/thank-you?order={order_id}</code><br> Вместо {order_id} подставится номер заказа или счёта."
+
+msgid "Use your payment retry page or leave blank for the default.<br>Example: <code>https://shop.example/retry?order={order_id}</code><br> {order_id} is replaced with the order or invoice number."
+msgstr "Укажите адрес страницы повторной оплаты или оставьте поле пустым для стандартного возврата.<br>Пример: <code>https://shop.example/retry?order={order_id}</code><br> Вместо {order_id} подставится номер заказа или счёта."
+
+msgid "Checking connection…"
+msgstr "Проверяем подключение…"
+
+msgid "Refresh the settings page and check the last order before retrying."
+msgstr "Обновите настройки и проверьте последний заказ перед повторной попыткой."

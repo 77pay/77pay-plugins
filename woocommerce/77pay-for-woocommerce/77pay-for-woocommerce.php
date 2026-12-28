@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 77 Pay for WooCommerce
  * Description: Accept BTC, ETH and USDT across networks such as Ethereum and TRON. Automatic conversion to stablecoins available. Fees range from 0.3% to 1%.
- * Version: 1.1.0
+ * Version: 1.2.1
  * Author: 77
  * Author URI: https://77.me
  * Text Domain: 77pay-for-woocommerce
@@ -10,14 +10,14 @@
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * WC requires at least: 7.0
- * WC tested up to: 9.5
+ * WC tested up to: 11.4
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PAY77_VERSION', '1.1.0' );
+define( 'PAY77_VERSION', '1.2.1' );
 define( 'PAY77_PLUGIN_FILE', __FILE__ );
 define( 'PAY77_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PAY77_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -80,6 +80,9 @@ function pay77_init() {
 	require_once PAY77_PLUGIN_DIR . 'includes/class-pay77-order-sync.php';
 	require_once PAY77_PLUGIN_DIR . 'includes/class-pay77-webhook-handler.php';
 	require_once PAY77_PLUGIN_DIR . 'includes/class-pay77-gateway.php';
+	require_once PAY77_PLUGIN_DIR . 'includes/class-pay77-connection.php';
+	add_action( 'admin_post_pay77_check_connection', array( 'Pay77_Connection', 'check' ) );
+	add_action( 'wp_ajax_pay77_check_connection', array( 'Pay77_Connection', 'check' ) );
 
 	add_filter( 'woocommerce_payment_gateways', 'pay77_register_gateway' );
 	add_action( 'woocommerce_api_' . PAY77_GATEWAY_ID, array( 'Pay77_Webhook_Handler', 'handle' ) );

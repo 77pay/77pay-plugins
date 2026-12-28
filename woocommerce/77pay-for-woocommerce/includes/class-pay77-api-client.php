@@ -3,6 +3,16 @@
 defined( 'ABSPATH' ) || exit;
 
 class Pay77_API_Client {
+    public static function validPublicKey($value) {
+        $pem = trim((string)$value);
+        if (!function_exists('openssl_pkey_get_public') ||
+            !preg_match('~^-----BEGIN PUBLIC KEY-----\s+[A-Za-z0-9+/=\s]+\s+-----END PUBLIC KEY-----$~D', $pem)) {
+            return false;
+        }
+        $key = openssl_pkey_get_public($pem);
+        return $key && openssl_pkey_get_details($key)['type'] === OPENSSL_KEYTYPE_RSA;
+    }
+
 
 
 	const DEFAULT_BASE_URL = 'https://app.77.me/api';
@@ -56,6 +66,7 @@ $this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT
 		$args = array(
 			'method'  => $method,
 			'timeout' => 30,
+			'redirection' => 0,
 			'headers' => array(
 				'Accept'       => 'application/json',
 				'Content-Type' => 'application/json',
@@ -71,7 +82,7 @@ $this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT
 			$args['body'] = wp_json_encode( $body );
 		}
 
-		$this->log( sprintf( '%s %s %s', $method, $url, null !== $body ? $args['body'] : '' ) );
+		$this->log( $method . ' ' . $path );
 
 		$response = wp_remote_request( $url, $args );
         if ($method==='GET' && strpos($url,'/invoices/public/')!==false){
@@ -96,7 +107,7 @@ $this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT
 		$raw_body = wp_remote_retrieve_body( $response );
 		$data     = json_decode( $raw_body, true );
 
-		$this->log( sprintf( 'Response %d: %s', $code, $raw_body ) );
+		$this->log( sprintf( 'Response %d', $code ) );
 
 		if ( $code < 200 || $code >= 300 ) {
 			return new WP_Error(

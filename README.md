@@ -8,6 +8,17 @@ Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) pay
 
 The plugins are free to install.
 
+## WooCommerce and Magento 2 · 1.2.1
+
+| Platform | Setup | Download |
+| --- | --- | --- |
+| WooCommerce | [Guide](woocommerce/77pay-for-woocommerce/) | [WordPress plugin ZIP](releases/1.2.1/77pay-woocommerce-1.2.1.zip?raw=true) |
+| Magento 2 | [Guide](magento/pay77/) | [Manual installation ZIP](releases/1.2.1/77pay-magento2-1.2.1.zip?raw=true) · [Composer package](releases/1.2.1/pay77-module-payment-1.2.1.zip?raw=true) |
+
+[SHA-256 checksums](releases/1.2.1/COMMERCE-SHA256SUMS.txt)
+
+Install one Magento package only. The manual archive includes the app/code path. The Composer package has composer.json at the root.
+
 ## WHMCS 1.2.1
 
 | Tested WHMCS versions | 77 Pay 1.2.1 |
@@ -21,14 +32,14 @@ Install only the package for your version. Each listed version passed a live USD
 
 [Setup and upgrade guide](whmcs/) · [WHMCS 6 source](whmcs6/)
 
-## 1.1.0 downloads
+## 1.1.0 downloads (previous release for WHMCS, Magento and WooCommerce)
 
 Choose the ZIP for your store. The [checksums](releases/1.1.0/SHA256SUMS.txt) cover the seven packages below. Back up the store and test on a staging copy before enabling live payments.
 
 | Platform | Installation and source | Download |
 | --- | --- | --- |
-| WooCommerce | [Guide](woocommerce/77pay-for-woocommerce/) | [ZIP](releases/1.1.0/77pay-woocommerce-1.1.0.zip?raw=true) |
-| Magento 2 | [Guide](magento/pay77/) | [ZIP](releases/1.1.0/77pay-magento2-1.1.0.zip?raw=true) |
+| WooCommerce | [Guide](https://github.com/77pay/77pay-plugins/tree/4a161bf880e30697862a9e4840fcf72f7abd7b30/woocommerce/77pay-for-woocommerce/) | [ZIP](releases/1.1.0/77pay-woocommerce-1.1.0.zip?raw=true) |
+| Magento 2 | [Guide](https://github.com/77pay/77pay-plugins/tree/4a161bf880e30697862a9e4840fcf72f7abd7b30/magento/pay77/) | [ZIP](releases/1.1.0/77pay-magento2-1.1.0.zip?raw=true) |
 | OpenMage 20.19.6 | [Guide](openmage/) | [ZIP](releases/1.1.0/77pay-openmage-1.1.0.zip?raw=true) |
 | WHMCS 8.13.9 and 9.1 | [Guide](https://github.com/77pay/77pay-plugins/tree/4a161bf880e30697862a9e4840fcf72f7abd7b30/whmcs) | [ZIP](releases/1.1.0/77pay-whmcs-1.1.0.zip?raw=true) |
 | Clientexec | [Guide](clientexec/) | [ZIP](releases/1.1.0/77pay-clientexec-1.1.0.zip?raw=true) |

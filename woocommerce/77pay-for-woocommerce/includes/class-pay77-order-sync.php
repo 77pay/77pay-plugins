@@ -195,6 +195,14 @@ class Pay77_Order_Sync {
 	private static function amount_mismatch( WC_Order $order, array $invoice ) {
 		$expected_amount = $order->get_meta( self::META_EXPECTED_AMOUNT );
 		$expected_currency = $order->get_meta( self::META_EXPECTED_CURRENCY );
+		$quote = $order->get_meta( '_pay77_fee_quote' );
+		if ( $quote !== '' || ( $invoice['who_covers_fee'] ?? '' ) === 'user' ) {
+			if ( $order->get_currency() !== $expected_currency || wc_format_decimal( $order->get_total(), 8 ) !== wc_format_decimal( $expected_amount, 8 )
+				|| ! Pay77WooTerms::matches( $quote, $invoice, $expected_amount, $expected_currency ) ) {
+				return '77 Pay fee or total mismatch. Review the payment manually.';
+			}
+			return '';
+		}
 		$fiat = $invoice['fiat_currency_code'] ?? null;
 		$use_fiat = is_string($fiat) && is_string($expected_currency)
 			&& strtoupper($fiat) === strtoupper($expected_currency);

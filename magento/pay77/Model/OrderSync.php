@@ -154,8 +154,12 @@ class OrderSync
         }
 
         $order->getPayment()->setLastTransId($invoiceId);
-        $order->setState(Order::STATE_PROCESSING)
-            ->setStatus($order->getConfig()->getStateDefaultStatus(Order::STATE_PROCESSING));
+        $status = $this->config->paidStatus($order->getStoreId());
+        $available = $order->getConfig()->getStateStatuses(Order::STATE_PROCESSING);
+        if (!isset($available[$status])) {
+            $status = $order->getConfig()->getStateDefaultStatus(Order::STATE_PROCESSING);
+        }
+        $order->setState(Order::STATE_PROCESSING)->setStatus($status);
         $order->addCommentToStatusHistory((string) __('77 Pay invoice %1 paid: %2 received.', $invoiceId, $received), false, true);
 
         if (!$order->getEmailSent()) {
@@ -182,7 +186,7 @@ class OrderSync
             || in_array($order->getState(), [Order::STATE_PROCESSING, Order::STATE_COMPLETE, Order::STATE_CLOSED], true);
     }
 
-    private function loadOrder(array $row): ?Order
+    public function loadOrder(array $row): ?Order
     {
         try {
             $order = $this->orderRepository->get((int) $row['order_id']);
@@ -197,6 +201,11 @@ class OrderSync
 
     private function amountMismatch(array $row, array $invoice): string
     {
+        $quote = $row['pay77_quote'] ?? '';
+        if ($quote !== '' || ($invoice['who_covers_fee'] ?? '') === 'user') {
+            return InvoiceTerms::matches($quote, $invoice, $row['expected_amount'], $row['expected_currency'])
+                ? '' : '77 Pay fee or total mismatch. Review the payment manually.';
+        }
         $expectedAmount = $row['expected_amount'] ?? null;
         $expectedCurrency = $row['expected_currency'] ?? null;
         $fiat = $invoice['fiat_currency_code'] ?? null;

@@ -9,6 +9,7 @@
         <column xsi:type="varchar" name="invoice_id" nullable="false" length="40" default="" comment="Invoice ID"/>
         <column xsi:type="text" name="payment_url" nullable="true" comment="Payment URL"/>
         <column xsi:type="decimal" name="expected_amount" scale="8" precision="20" unsigned="false" nullable="false" default="0" comment="Expected amount"/>
+        <column xsi:type="varchar" name="pay77_quote" nullable="false" length="64" default="" comment="Customer fee quote"/>
         <column xsi:type="varchar" name="expected_currency" nullable="false" length="8" default="" comment="Expected currency"/>
         <column xsi:type="varchar" name="last_status" nullable="false" length="40" default="" comment="Last known invoice status"/>
         <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP" comment="Created At"/>
