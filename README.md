@@ -8,6 +8,19 @@ Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) pay
 
 The plugins are free to install.
 
+## WHMCS 1.2.1
+
+| Tested WHMCS versions | 77 Pay 1.2.1 |
+| --- | --- |
+| 9.1.3, 8.13.9, 8.9.0, 7.10.3 | [Download ZIP](releases/1.2.1/77pay-whmcs-1.2.1.zip?raw=true) |
+| 6.3.2 | [Download ZIP for WHMCS 6](releases/1.2.1/77pay-whmcs-6-1.2.1.zip?raw=true) |
+
+[SHA-256 checksums](releases/1.2.1/WHMCS-SHA256SUMS.txt)
+
+Install only the package for your version. Each listed version passed a live USD 1 payment test with a signed webhook and one transaction in WHMCS. Other versions have not been verified with this release.
+
+[Setup and upgrade guide](whmcs/) · [WHMCS 6 source](whmcs6/)
+
 ## 1.1.0 downloads
 
 Choose the ZIP for your store. The [checksums](releases/1.1.0/SHA256SUMS.txt) cover the seven packages below. Back up the store and test on a staging copy before enabling live payments.
@@ -17,7 +30,7 @@ Choose the ZIP for your store. The [checksums](releases/1.1.0/SHA256SUMS.txt) co
 | WooCommerce | [Guide](woocommerce/77pay-for-woocommerce/) | [ZIP](releases/1.1.0/77pay-woocommerce-1.1.0.zip?raw=true) |
 | Magento 2 | [Guide](magento/pay77/) | [ZIP](releases/1.1.0/77pay-magento2-1.1.0.zip?raw=true) |
 | OpenMage 20.19.6 | [Guide](openmage/) | [ZIP](releases/1.1.0/77pay-openmage-1.1.0.zip?raw=true) |
-| WHMCS 8.13.9 and 9.1 | [Guide](whmcs/) | [ZIP](releases/1.1.0/77pay-whmcs-1.1.0.zip?raw=true) |
+| WHMCS 8.13.9 and 9.1 | [Guide](https://github.com/77pay/77pay-plugins/tree/4a161bf880e30697862a9e4840fcf72f7abd7b30/whmcs) | [ZIP](releases/1.1.0/77pay-whmcs-1.1.0.zip?raw=true) |
 | Clientexec | [Guide](clientexec/) | [ZIP](releases/1.1.0/77pay-clientexec-1.1.0.zip?raw=true) |
 | PHPShop 6.7.0 (UTF-8) | [Guide](phpshop/pay77/) | [ZIP](releases/1.1.0/77pay-phpshop-utf8-1.1.0.zip?raw=true) |
 | PHPShop 6.7.0 (Windows-1251) | [Guide](phpshop/pay77/) | [ZIP](releases/1.1.0/77pay-phpshop-cp1251-1.1.0.zip?raw=true) |

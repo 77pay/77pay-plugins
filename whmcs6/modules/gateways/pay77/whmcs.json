@@ -1,0 +1,32 @@
+{
+  "schema": "1.0",
+  "type": "whmcs-gateways",
+  "name": "pay77",
+  "category": "payments",
+  "description": {
+    "name": "77 Pay",
+    "tagline": "Accept crypto payments for WHMCS invoices with Pay77.",
+    "long": "Customers choose a coin and network at checkout. Accept BTC, ETH, USDT and USDC on supported networks, including Ethereum and TRON. Fees range from 0.3% to 1%.",
+    "features": [
+      "Automatically convert payments to stablecoins such as USDT or USDC.",
+      "Keep invoices up to date with signed webhooks and automatic checks by WHMCS cron.",
+      "Enter your API key and public key in WHMCS, then copy the webhook URL to your 77 Pay dashboard."
+    ]
+  },
+  "logo": {
+    "filename": "logo.png"
+  },
+  "support": {
+    "homepage": "https://77.me",
+    "email": "support@77.me",
+    "docs_url": "https://docs.77.me",
+    "support_url": "https://77.me/contacts",
+    "learn_more": "https://77.me"
+  },
+  "authors": [
+    {
+      "name": "77 Pay",
+      "homepage": "https://77.me"
+    }
+  ]
+}

@@ -1,31 +1,24 @@
-# 77 Pay 1.1.0 · whmcs
+# 77 Pay for WHMCS · 1.2.1
 
-Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
+| Tested WHMCS versions | 77 Pay 1.2.1 |
+| --- | --- |
+| 9.1.3, 8.13.9, 8.9.0, 7.10.3 | [Download ZIP](../releases/1.2.1/77pay-whmcs-1.2.1.zip?raw=true) |
+| 6.3.2 | [Download ZIP for WHMCS 6](../releases/1.2.1/77pay-whmcs-6-1.2.1.zip?raw=true) |
 
-- **Processing fees** range from **0.3% to 1%** per transaction. The minimum payment is the equivalent of USD 1.
-- **Supported assets** include Bitcoin (BTC), Ethereum (ETH), Tether (USDT), USD Coin (USDC), Solana (SOL), Toncoin (TON), Litecoin (LTC), Monero (XMR), BNB, TRON (TRX) and DAI.
-- **Networks** include Bitcoin, Ethereum (ERC-20), TRON (TRC-20), BNB Smart Chain (BEP-20), Solana, Polygon, Arbitrum and TON. Available networks depend on the asset and merchant settings.
+[SHA-256 checksums](../releases/1.2.1/WHMCS-SHA256SUMS.txt)
 
-## Setup and compatibility
+Install only the package for your version. Each listed version passed a live USD 1 payment test with a signed webhook and one transaction in WHMCS. Other versions have not been verified with this release.
 
-WHMCS 8.13.9 and 9.1. Merge modules/ into the WHMCS root. Enable 77 Pay under Payment Gateways and enter the API key in the gateway settings.
-Callback path /modules/gateways/callback/pay77.php
-Run every minute as the PHP user with an overlap lock
-    * * * * * flock -n /private/wh77.lock php /path/to/whmcs/modules/gateways/callback/pay77.php
+Back up the files and database before upgrading. Merge modules/ and includes/ into WHMCS. When upgrading, back up and remove modules/gateways/Pay77Ledger.php. On WHMCS 6, open Setup → Payments → Payment Gateways and activate 77 Pay. On versions with Apps & Integrations, search for 77 Pay and select Activate, then open Payment Gateways. The webhook path is modules/gateways/callback/pay77.php. WHMCS cron handles reconciliation.
 
-Use PHP 8.1+ compatible with your CMS, cURL, PDO SQLite, JSON and OpenSSL. Set these environment variables for both PHP and CLI.
-* PAY77_DIR points to a persistent private directory outside the web root, mode 0700. Use a separate directory per store. Back up the SQLite database.
-* PAY77_PEM points to a readable public PEM file for this merchant.
-* PAY77_FAST_URL is the full HTTPS callback URL below, including any store prefix and without query parameters. Allow GET for payment return and POST for notifications. Exclude the endpoint from caches and redact query strings in logs. Return links expire in seven days. The scheduled job continues to check pending invoices.
-Use the live 77 Pay service only with merchant approval. One-time payments only. Review bills in state review manually. Do not delete ledger entries.
+Enter the API key and complete RSA public key (PEM) for one approved merchant in the gateway settings. Save and reopen the form. Register the public HTTPS webhook URL in the merchant dashboard. Preserve the signature header and raw body. Never upload a private key.
 
+New installations use the CMS database and need permission to create tables, PHP OpenSSL and cURL. No payment-specific server variables or key files are required. Keep the standard CMS scheduler running. Existing installations with PAY77_DIR continue using the original SQLite database. Preserve that directory and its configuration until pending payments have been reconciled and migrated.
 
-## Webhook and recovery
-Use a dedicated merchant and HTTPS. Configure its public PEM key. Keep API keys outside the archive. Send POST requests directly to the configured callback without login, redirects or a browser challenge. Preserve the raw request body and the header HTTP_PAYLOAD_SIGNATURE. PHP normally exposes it as HTTP_HTTP_PAYLOAD_SIGNATURE. A header named Payload-Signature appears as HTTP_PAYLOAD_SIGNATURE. Check header names only. Do not log signature values, tokens, private URLs or request bodies. For Caddy versions supporting expected_underscore_headers, allow HTTP_PAYLOAD_SIGNATURE in the servers configuration. Verify delivery through the public proxy.
+A confirmed payment awaiting local recording stays in posting. WHMCS cron, a signed notification or a valid customer return can retry. Each attempt locks the invoice and checks the WHMCS transaction ID, amount, gateway, invoice and client on the primary database. If the matching transaction exists but the invoice is still unpaid, the module waits for reconciliation without submitting another payment. Conflicts require manual review. Upgrading does not reopen older review records.
 
-Browser checks use the server API. The background task must run even when the customer closes the tab. Run PHP and cron as the same account on a single node. Set PAY77_LOCK_DIR to a private writable directory outside the web root, shared by those processes. The default local read budget is 45 per minute. A 429 pauses reads for at least 10 seconds, longer when Retry-After requires it. Reconcile any ambiguous posting against both systems before taking action. Never ask a customer to pay a second time to fix delivery.
+Test connection checks the saved API credentials and PEM format. With a public HTTPS callback, USD enabled and administrator permissions for gateways, invoices and adding clients, a successful manual check creates a dedicated WHMCS client and a real 1 USD invoice. This can affect reports and trigger third-party automation. Payment is optional. Saving settings and loading the page never initiate a test. Repeat checks reuse an outstanding test. If the customer covers the processing fee, the checkout total increases. After payment, wait one minute and refresh the page. Clicking Test connection on the completed test starts another 1 USD invoice for the same test client. If the result is uncertain, reconcile in both systems before attempting another charge.
 
-## Upgrade and verification
-Back up code, database, configuration and private state. Replace only this module and preserve existing invoice records. First test on an isolated copy. Confirm the on-screen amount and currency, then verify one local posting, delivery of the signed paid notification, duplicate handling, and background recovery with the browser closed. Check logs for rate limits. Restore the previous code and reconcile changes if rollback is needed. Do not restore an old payment database over live postings.
+Payment options apply to new invoices. Select accepted cryptocurrencies, a lifetime of 5–1440 minutes and who pays the processing fee. Invoice titles and descriptions support `{order_id}`, `{store_name}`, `{amount}` and `{currency}`.
 
-Invalid or missing webhook signatures are rejected. Only the API can confirm a payment. Replace /private and /path/to with paths owned by the service account. Ensure the cron environment has the same variables as web PHP.
+Leave Success URL and Fail URL blank for the default behavior. For custom pages, use HTTPS URLs such as `https://shop.example/thanks?order={order_id}` and `https://shop.example/retry?order={order_id}`. The gateway substitutes the WHMCS invoice number. Verify access before showing invoice details. A browser redirect alone never confirms payment.
