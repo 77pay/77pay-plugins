@@ -7,7 +7,8 @@ namespace Pay77\Payment\Block\Adminhtml\System\Config;
 use Magento\Backend\Block\Template\Context;
 use Magento\Config\Block\System\Config\Form\Field;
 use Magento\Framework\Data\Form\Element\AbstractElement;
-use Magento\Framework\UrlInterface;
+use Pay77\Payment\Model\Connection;
+use Pay77\Payment\Model\Config;
 use Magento\Store\Model\StoreManagerInterface;
 
 class WebhookUrl extends Field
@@ -15,6 +16,8 @@ class WebhookUrl extends Field
     public function __construct(
         Context $context,
         private readonly StoreManagerInterface $storeManager,
+        private readonly Connection $connection,
+        private readonly Config $config,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -26,23 +29,22 @@ class WebhookUrl extends Field
         $websiteId = (int) $this->getRequest()->getParam('website');
         $websiteStore = $websiteId ? $this->storeManager->getWebsite($websiteId)->getDefaultStore() : null;
         $store = $storeId ? $this->storeManager->getStore($storeId) : ($websiteStore ?: $this->storeManager->getDefaultStoreView());
-        $url = $store->getBaseUrl(UrlInterface::URL_TYPE_LINK) . 'pay77/webhook';
-
-        $check = '';
-        if (!$storeId) {
-            $init = json_encode(['Pay77_Payment/js/check' => [
-                'url' => $this->getUrl('pay77/config/check'),
-                'website' => $websiteId,
-            ]]);
-            $check = '<button type="button" class="action-default" data-mage-init="'
-                . $this->_escaper->escapeHtmlAttr($init) . '" title="'
-                . $this->_escaper->escapeHtmlAttr((string) __('Save your keys before testing.')) . '">'
-                . $this->_escaper->escapeHtml((string) __('Test connection')) . '</button>'
-                . '<p role="status" aria-live="polite">'
-                . $this->_escaper->escapeHtml((string) __('Checks saved keys without creating an invoice.')) . '</p>';
+        if (!$store) {
+            return $this->_escaper->escapeHtml((string) __('Select a website with a default store.'));
         }
-
-        return '<code>' . $this->_escaper->escapeHtml($url) . '</code>'
-            . '<p class="note"><span>' . $this->_escaper->escapeHtml((string) __('Set this URL as the webhook URL of the merchant account in your 77 Pay dashboard. Invoices are also re-checked by cron every minute.')) . '</span></p>' . $check;
+        $webhook = $this->config->webhookUrl($store);
+        // Keep the browser's admin origin when Magento runs behind a proxy.
+        $check = parse_url($this->getUrl('pay77/config/check'));
+        $path = '/' . ltrim($check['path'], '/');
+        $init = json_encode(['Pay77_Payment/js/check' => [
+            'url' => $path . (isset($check['query']) ? '?' . $check['query'] : ''),
+            'website' => $websiteId,
+            'webhook' => $webhook,
+            'store' => $store->getName(),
+            'readonly' => (bool) $storeId,
+            'state' => $this->connection->status((int) $store->getId())
+        ]]);
+        return '<div class="pay77-panel" data-mage-init="' . $this->_escaper->escapeHtmlAttr($init)
+            . '"><code>' . $this->_escaper->escapeHtml($webhook) . '</code></div>';
     }
 }

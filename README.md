@@ -13,9 +13,9 @@ The plugins are free to install.
 | Platform | Setup | Download |
 | --- | --- | --- |
 | WooCommerce 1.2.3 | [Guide](woocommerce/77pay-for-woocommerce/) | [WordPress plugin ZIP](releases/1.2.3/77pay-woocommerce-1.2.3.zip?raw=true) |
-| Magento 2 1.2.1 | [Guide](magento/pay77/) | [Manual installation ZIP](releases/1.2.1/77pay-magento2-1.2.1.zip?raw=true) · [Composer package](releases/1.2.1/pay77-module-payment-1.2.1.zip?raw=true) |
+| Magento 2 1.2.3 | [Guide](magento/pay77/) | [Manual installation ZIP](releases/1.2.3/77pay-magento2-1.2.3.zip?raw=true) · [Composer package](releases/1.2.3/pay77-module-payment-1.2.3.zip?raw=true) |
 
-SHA-256 checksums · [WooCommerce](releases/1.2.3/COMMERCE-SHA256SUMS.txt) · [Magento 2](releases/1.2.1/COMMERCE-SHA256SUMS.txt)
+SHA-256 checksums · [WooCommerce and Magento 2](releases/1.2.3/COMMERCE-SHA256SUMS.txt)
 
 Install one Magento package only. The manual archive includes the app/code path. The Composer package has composer.json at the root.
 

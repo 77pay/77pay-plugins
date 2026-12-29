@@ -41,11 +41,13 @@ class Config
 
     public function apiBaseUrl($storeId = null): string
     {
-        $url = trim((string) $this->value('api_base_url', $storeId));
+        return self::DEFAULT_BASE_URL;
+    }
 
-$url = rtrim($url !== '' ? $url : self::DEFAULT_BASE_URL, '/');
-        if ($url === 'https://77.me/api') { $url = 'https://app.77.me/api'; }
-        return $url;
+    public function webhookUrl($store): string
+    {
+        return trim((string) $this->value('webhook_url_override', $store->getId()))
+            ?: $store->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_LINK) . 'pay77/webhook/';
     }
 
     public function publicKey($storeId = null): string

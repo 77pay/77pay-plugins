@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace Pay77\Payment\Model;
-final class FeePayer implements \Magento\Framework\Data\OptionSourceInterface
+class FeePayer implements \Magento\Framework\Data\OptionSourceInterface
 {
     public function toOptionArray(): array
     {

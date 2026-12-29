@@ -25,5 +25,19 @@
             "PRIMARY": true,
             "PAY77_INVOICE_ORDER_ID_SALES_ORDER_ENTITY_ID": true
         }
+    },
+    "pay77_connection": {
+        "column": {
+            "store_id": true,
+            "order_id": true,
+            "order_key": true,
+            "api_key_hash": true,
+            "checked_at": true,
+            "signed_key": true,
+            "signed_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
     }
 }

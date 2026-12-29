@@ -7,7 +7,7 @@ use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Config as OrderConfig;
 
-final class PaidStatus implements OptionSourceInterface
+class PaidStatus implements OptionSourceInterface
 {
     public function __construct(private readonly OrderConfig $config) {}
 

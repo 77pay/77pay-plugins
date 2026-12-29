@@ -24,6 +24,7 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
         private readonly Config $config,
         private readonly InvoiceStore $store,
         private readonly OrderSync $orderSync,
+        private readonly \Pay77\Payment\Model\Connection $connection,
         private readonly Logger $logger
     ) {
     }
@@ -75,10 +76,14 @@ class Index implements HttpPostActionInterface, CsrfAwareActionInterface
         if (!Client::verifySignature($raw, $signature, $publicKey)) {
             return $this->respond(403, 'Invalid signature');
         }
-        $GLOBALS['Pay77Wait110_Magento_verified']=true;
 
         try {
-            $invoice = $this->orderSync->sync($row);
+            $this->connection->signed((int) $order->getStoreId());
+        } catch (\Throwable $e) {
+            $this->logger->notice('Could not update connection status.');
+        }
+        try {
+            $invoice = $this->orderSync->sync($row, true);
         } catch (\Throwable $e) {
             $this->logger->error('Webhook sync failed for order #' . $row['increment_id'] . ': ' . $e->getMessage());
             $invoice = null;

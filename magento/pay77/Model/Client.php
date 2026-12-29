@@ -19,7 +19,7 @@ class Client
     }
 
 
-    public const VERSION = '1.2.1';
+    public const VERSION = '1.2.3';
 
     public const PENDING_STATUSES = ['created', 'trade_initiated', 'searching_transaction', 'awaiting_confirmation', 'awaiting_crypto_currency'];
     public const FAILED_STATUSES = ['offer_not_found', 'trade_cancelled', 'init_trade_error', 'aml_fired'];
@@ -197,7 +197,7 @@ class Client
         }
 
         $status = (int) $curl->getStatus();
-        if(class_exists('\Pay77Wait110_Magento',false))\Pay77Wait110_Magento::http($status,array_change_key_case($curl->getHeaders())['retry-after']??'');
+        Wait110::http($status,array_change_key_case($curl->getHeaders())['retry-after']??'');
         $raw = (string) $curl->getBody();
         $data = json_decode($raw, true);
         $data = is_array($data) ? $data : [];

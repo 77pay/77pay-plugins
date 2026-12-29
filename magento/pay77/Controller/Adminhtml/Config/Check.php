@@ -7,8 +7,7 @@ use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Store\Model\StoreManagerInterface;
-use Pay77\Payment\Model\Client;
-use Pay77\Payment\Model\Config;
+use Pay77\Payment\Model\Connection;
 
 class Check extends Action implements HttpPostActionInterface
 {
@@ -18,8 +17,7 @@ class Check extends Action implements HttpPostActionInterface
         Action\Context $context,
         private readonly JsonFactory $jsonFactory,
         private readonly StoreManagerInterface $stores,
-        private readonly Config $config,
-        private readonly Client $client
+        private readonly Connection $connection
     ) {
         parent::__construct($context);
     }
@@ -27,25 +25,24 @@ class Check extends Action implements HttpPostActionInterface
     public function execute()
     {
         $result = $this->jsonFactory->create();
+        $request = $this->getRequest();
+        if (!$this->_authorization->isAllowed('Magento_Sales::create')
+            || (string) $request->getPost('create_test') !== '1') {
+            return $result->setData(['message' => (string) __('Order creation permission is required.')]);
+        }
         try {
-            $website = (int) $this->getRequest()->getParam('website', 0);
-            $store = $website ? $this->stores->getWebsite($website)->getDefaultStore() : null;
-            if ($website && !$store) {
+            $website = (int) $request->getPost('website');
+            $store = $website ? $this->stores->getWebsite($website)->getDefaultStore()
+                : $this->stores->getDefaultStoreView();
+            if (!$store || !$store->getId()) {
                 return $result->setData(['message' => (string) __('Select a website with a default store.')]);
             }
-            $id = $store ? (int) $store->getId() : null;
-            if ($this->config->apiKey($id) === '' || !Client::validPublicKey($this->config->publicKey($id))) {
-                return $result->setData(['message' => (string) __('Save the API key and a valid RSA public key first.')]);
-            }
-            $response = $this->client->listInvoices(1, $id);
-            if ($response['ok'] && is_array($response['data']['invoices'] ?? null)) {
-                return $result->setData(['message' => (string) __(
-                    'API read access confirmed. RSA format is valid. A signed webhook confirms the matching key.'
-                )]);
-            }
-        } catch (\Exception $exception) {
-            // Keep transport details and credentials out of the admin response.
+            $info = $this->connection->check($store, (int) $request->getPost('seen'));
+            return $result->setData($info + $this->connection->status((int) $store->getId()));
+        } catch (\Throwable $e) {
+            return $result->setData(['message' => (string) __(
+                'Check interrupted. Refresh this page and check Magento and 77 Pay before retrying.'
+            )]);
         }
-        return $result->setData(['message' => (string) __('Could not verify API access. Check the saved key and endpoint.')]);
     }
 }

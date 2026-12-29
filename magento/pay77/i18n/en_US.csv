@@ -37,3 +37,4 @@
 "77 Pay invoice %1 failed with status ""%2"".","77 Pay invoice %1 failed with status ""%2""."
 "77 Pay invoice %1 status changed to ""%2"".","77 Pay invoice %1 status changed to ""%2""."
 "Set this URL as the webhook URL of the merchant account in your 77 Pay dashboard. Invoices are also re-checked by cron every 5 minutes.","Set this URL as the webhook URL of the merchant account in your 77 Pay dashboard. Invoices are also re-checked by cron every 5 minutes."
+"Checking payment. Please do not pay again.","Checking payment. Please do not pay again."

@@ -32,4 +32,14 @@
             <column name="created_at"/>
         </index>
     </table>
+    <table name="pay77_connection" resource="default" engine="innodb" comment="77 Pay test per store">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false" comment="Store"/>
+        <column xsi:type="int" name="order_id" unsigned="true" nullable="true" comment="Last test order"/>
+        <column xsi:type="varchar" name="order_key" length="64" nullable="true" comment="Test key fingerprint"/>
+        <column xsi:type="varchar" name="api_key_hash" length="64" nullable="true" comment="Checked fingerprint"/>
+        <column xsi:type="datetime" name="checked_at" nullable="true" comment="API checked UTC"/>
+        <column xsi:type="varchar" name="signed_key" length="64" nullable="true" comment="Signed fingerprint"/>
+        <column xsi:type="datetime" name="signed_at" nullable="true" comment="Signature verified UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/></constraint>
+    </table>
 </schema>

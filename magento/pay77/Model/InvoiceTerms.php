@@ -2,7 +2,7 @@
 namespace Pay77\Payment\Model;
 use RuntimeException;
 // The CMS total stays in the original currency. Only 77 Pay calculates the surcharge.
-final class InvoiceTerms
+class InvoiceTerms
 {
     // Only the path and query may contain the merchant's order reference.
     public static function redirectUrl($template, $number)

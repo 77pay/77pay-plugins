@@ -47,3 +47,4 @@
 "Save the API key and a valid RSA public key first.","Сначала сохраните ключ API и корректный публичный ключ RSA."
 "Could not verify API access. Check the saved key and endpoint.","Не удалось подтвердить доступ к API. Проверьте сохранённый ключ и адрес API."
 "Select a website with a default store.","Выберите сайт с магазином по умолчанию."
+"Checking payment. Please do not pay again.","Проверяем оплату. Повторно платить не нужно."

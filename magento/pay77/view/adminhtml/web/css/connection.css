@@ -1,0 +1,9 @@
+.pay77-panel {padding: 16px; border: 1px solid #ccc; background: #fff; overflow-wrap: anywhere; text-align:left}
+.pay77-panel p {margin: 10px 0; line-height: 1.5}
+.pay77-actions, .pay77-line {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0}
+.pay77-line {justify-content:space-between}
+.pay77-line b {color:#824909; background:#fff2cd; border-radius:4px; padding:4px 7px}
+.pay77-line .verified {color:#075b42; background:#dff6eb}
+.pay77-actions input.admin__control-text {flex:1 1 190px; min-width:0}
+.pay77-panel strong {display:block; margin-top:14px}
+.pay77-panel a.action-primary {display:inline-block; margin:10px 0; color:white; white-space:normal}

@@ -8,6 +8,9 @@ use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\RedirectFactory;
+use Magento\Framework\Controller\Result\RawFactory;
+use Magento\Framework\Escaper;
+use Pay77\Payment\Model\Wait110;
 use Magento\Framework\Message\ManagerInterface;
 use Pay77\Payment\Model\Client;
 use Pay77\Payment\Model\InvoiceStore;
@@ -23,6 +26,8 @@ class Index implements HttpGetActionInterface
         private readonly InvoiceStore $store,
         private readonly OrderSync $orderSync,
         private readonly ManagerInterface $messageManager,
+        private readonly RawFactory $rawFactory,
+        private readonly Escaper $escaper,
         private readonly Logger $logger
     ) {
     }
@@ -38,8 +43,9 @@ class Index implements HttpGetActionInterface
             return $redirect->setPath('/');
         }
 
-        require_once __DIR__ . '/../../Model/Wait110.php';
-        $tick110=isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD']==='GET' && !($this->request->getParam('result') === 'fail') && \Pay77Wait110_Magento::claim($row['uid'],time());
+        $poll = $this->request->getMethod() === 'GET'
+            && $this->request->getParam('result') !== 'fail'
+            && Wait110::claim($row['uid'], time());
         try {
             $invoice = $this->orderSync->sync($row);
         } catch (\Throwable $e) {
@@ -48,8 +54,22 @@ class Index implements HttpGetActionInterface
         }
 
         $status = is_array($invoice) && isset($invoice['status']) ? (string) $invoice['status'] : (string) $row['last_status'];
-        if ($tick110) \Pay77Wait110_Magento::wait($status);
-        
+        if ($poll && Wait110::$delay > 0 && in_array($status, [
+            'created', 'trade_initiated', 'searching_transaction',
+            'awaiting_confirmation', 'awaiting_crypto_currency', 'pending'
+        ], true)) {
+            $message = $this->escaper->escapeHtml((string) __('Checking payment. Please do not pay again.'));
+            return $this->rawFactory->create()
+                ->setHeader('Cache-Control', 'private, no-store', true)
+                ->setHeader('Referrer-Policy', 'no-referrer', true)
+                ->setHeader('Content-Type', 'text/html; charset=UTF-8', true)
+                ->setContents(
+                    '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                    . '<meta http-equiv="refresh" content="' . (int) Wait110::$delay . '"><title>77 Pay</title>'
+                    . '<main><strong>77 Pay</strong><p role="status">' . $message . '</p></main>'
+                );
+        }
+
         $ownsOrder = (string) $this->checkoutSession->getLastRealOrder()->getIncrementId() === $incrementId;
 
         if ($status === 'paid') {

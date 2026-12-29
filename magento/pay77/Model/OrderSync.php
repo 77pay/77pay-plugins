@@ -27,10 +27,9 @@ class OrderSync
     ) {
     }
 
-    public function sync(array $row): ?array
+    public function sync(array $row, bool $verifiedWebhook = false): ?array
     {
-        require_once __DIR__ . '/Wait110.php';
-        $guard110=\Pay77Wait110_Magento::guard($row['uid']);
+        $guard110=Wait110::guard($row['uid']);
         $row=$this->store->byUid($row['uid']); if (!$row) return null;
 
         if ((string) $row['uid'] === '') {
@@ -43,7 +42,9 @@ class OrderSync
         }
 
         $status110=(string)($row['last_status']??'');
-        if(!\Pay77Wait110_Magento::begin($row['uid'],$status110,'install',\Pay77Wait110_Magento::$hook || !empty($GLOBALS['Pay77Wait110_Magento_verified'])))return $status110!==''?['status'=>$status110]:null;
+        if (!Wait110::begin($row['uid'], $status110, 'install', $verifiedWebhook)) {
+            return $verifiedWebhook || $status110 === '' ? null : ['status' => $status110];
+        }
         try {
 
         $result = $this->client->getInvoice(Client::invoiceIdFromUid((string) $row['uid']), (int) $order->getStoreId());
@@ -63,9 +64,9 @@ class OrderSync
 
         $this->apply($row, $invoice, $order);
 
-        \Pay77Wait110_Magento::finish($invoice['status']??null);
+        Wait110::finish($invoice['status']??null);
         return $invoice;
-        } finally { \Pay77Wait110_Magento::finish(); }
+        } finally { Wait110::finish(); }
     }
 
     public function apply(array $row, array $invoice, ?Order $order = null): void
@@ -98,7 +99,10 @@ class OrderSync
 
         if ($status === 'paid') {
             if (!$isPaid) {
-                $mismatch = $this->amountMismatch($row, $invoice);
+                $mismatch = strtoupper((string) $order->getOrderCurrencyCode()) !== $row['expected_currency']
+                    || abs((float) $order->getGrandTotal() - (float) $row['expected_amount']) > 0.00001
+                    ? 'Order total or currency changed. Review manually.'
+                    : $this->amountMismatch($row, $invoice);
                 if ($mismatch !== '') {
                     $this->logger->notice(sprintf('Order #%s: %s', $row['increment_id'], $mismatch));
                     $order->addCommentToStatusHistory($mismatch, false, false);
@@ -162,6 +166,9 @@ class OrderSync
         $order->setState(Order::STATE_PROCESSING)->setStatus($status);
         $order->addCommentToStatusHistory((string) __('77 Pay invoice %1 paid: %2 received.', $invoiceId, $received), false, true);
 
+        if ($order->getPayment()->getAdditionalInformation('pay77_test')) {
+            return;
+        }
         if (!$order->getEmailSent()) {
             $order->setCanSendNewEmailFlag(true);
             try {

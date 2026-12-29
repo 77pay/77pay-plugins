@@ -1,4 +1,4 @@
-# 77 Pay 1.2.1 for Magento 2
+# 77 Pay 1.2.3 for Magento 2
 
 Payment module `Pay77_Payment` for Magento Open Source / Adobe Commerce 2.4.4+ (PHP 8.1–8.5, depending on the Magento release) built on the 77 Pay public invoices API. The customer picks 77 Pay at checkout, the order is placed in the "Pending Payment" state, the module creates a public invoice and redirects to the 77 Pay payment page. The order status is driven by the API, never by the redirect alone.
 
@@ -36,11 +36,11 @@ bin/magento setup:static-content:deploy -f
 bin/magento cache:flush
 ```
 
-For a manual installation, extract `77pay-magento2-1.2.1.zip` at the Magento root and run the same `bin/magento` commands. The separate Adobe Commerce Marketplace ZIP contains composer.json at its root. Install only one package.
+For a manual installation, extract `77pay-magento2-1.2.3.zip` at the Magento root and run the same `bin/magento` commands. The separate Adobe Commerce Marketplace ZIP contains composer.json at its root. Install only one package.
 
-Then in Stores > Configuration > Sales > Payment Methods > 77 Pay: enable the method, paste the API key of an approved merchant account, the complete RSA webhook public key for the same merchant, tick the accepted cryptocurrencies and review the actions. Copy the webhook URL shown at the bottom of the section into the merchant account settings in the 77 Pay dashboard.
+Then in Stores > Configuration > Sales > Payment Methods > 77 Pay: enable the method, paste the API key of an approved merchant account, the complete RSA webhook public key for the same merchant, tick the accepted cryptocurrencies and review the actions. Copy the webhook URL shown below the public key into the merchant account settings in the 77 Pay dashboard.
 
-Save the configuration and select **Test connection** at default or website scope. This checks API read access and the RSA key format without creating an invoice. A signed webhook confirms that the public key matches. Custom Success URL and Fail URL settings accept public HTTPS pages with an optional `{order_id}` in the path or query. Leave them blank to use the standard return flow.
+Save the configuration and select **Test connection** at default or website scope. This checks saved keys and creates a real USD 1 virtual order and invoice for the default store view with a public HTTPS webhook, USD base and default currencies and permission to create orders. Open tests are reused. Payment is optional. Refresh one minute after payment. The next click after completion starts a new test. A signed webhook confirms that the public key matches. Custom Success URL and Fail URL settings accept public HTTPS pages with an optional `{order_id}` in the path or query. Leave them blank to use the standard return flow.
 
 ## Constraints imposed by the API
 

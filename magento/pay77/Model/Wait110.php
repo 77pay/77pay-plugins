@@ -1,11 +1,23 @@
 <?php
+
+namespace Pay77\Payment\Model;
+
 // Scoped to one install. Keep this directory private and shared by all workers.
-final class Pay77Wait110_Magento {
+class Wait110 {
     private static $lastCheck=false;
     private static function path($uid) {
         $base=getenv('PAY77_LOCK_DIR') ?: sys_get_temp_dir();
         $dir=$base.'/pay77-'.substr(hash('sha256',__DIR__),0,24);
-        if (!is_dir($dir)) @mkdir($dir,0700);
+        if (!is_dir($dir)) {
+            try {
+                mkdir($dir, 0700);
+            } catch (\Exception $e) {
+                // A concurrent request may have created the directory first.
+                if (!is_dir($dir)) {
+                    throw $e;
+                }
+            }
+        }
         if (is_link($dir) || !is_dir($dir) || (fileperms($dir)&0077) ||
             (function_exists('posix_geteuid') && fileowner($dir)!==posix_geteuid())) {
             throw new \RuntimeException('Check private PAY77_LOCK_DIR');
@@ -20,7 +32,7 @@ final class Pay77Wait110_Magento {
         return $fp; // PHP closes the local resource on method exit.
     }
     private static $id='', $http=0, $retry='', $scope='', $active=false;
-    public static $delay=5,$hook=false;
+    public static $delay=5;
     static function terminal($s){
         return in_array($s,['paid','past_due','expired','aml_fired','trade_cancelled','offer_not_found','init_trade_error','cancelled','canceled','failed'],true);
     }
@@ -31,7 +43,8 @@ final class Pay77Wait110_Magento {
         return $age<180?5:($age<900?15:($age<3600?30:60));
     }
     private static function loadState($name){
-        return json_decode((string)@file_get_contents(self::path($name).'.json'),true)?:[];
+        $path = self::path($name) . '.json';
+        return is_file($path) ? (json_decode((string) file_get_contents($path), true) ?: []) : [];
     }
     private static function saveState($name,$data){
         $p=self::path($name).'.json';
@@ -92,19 +105,4 @@ final class Pay77Wait110_Magento {
         self::$delay=$d;$r['due']=$now+$d;self::saveState(self::$id,$r);
     }
     static function claim($uid,$now){return $uid && getenv('PAY77_FAST')!=='0';}
-    public static function wait($status,$inline=false) {
-        if(!self::$delay)return;
-        if (!in_array($status,array('created','trade_initiated','searching_transaction','awaiting_confirmation','awaiting_crypto_currency','pending'),true)) return;
-        $ru=stripos(isset($_SERVER['HTTP_ACCEPT_LANGUAGE'])?$_SERVER['HTTP_ACCEPT_LANGUAGE']:'','ru')===0;
-        $msg=$ru?'Проверяем оплату. Повторно платить не нужно.':'Checking payment. Please do not pay again.';
-        if ($inline) {
-            echo '<p role="status">'.$msg.'</p><script>setTimeout(function(){location.reload()},5000)</script>';
-            return;
-        }
-        if(headers_sent())return;
-        header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
-        header('Content-Type: text/html; charset=UTF-8');
-        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="'.(int)self::$delay.'"><title>77 Pay</title><main style="max-width:32rem;margin:15vh auto;padding:1rem;font:1.2rem system-ui"><strong>77 Pay</strong><p role="status">'.$msg.'</p></main>';
-        exit;
-    }
 }
