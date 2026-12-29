@@ -16,8 +16,8 @@ zip -r "$out" "$name" \
   -x "$name/.git/*" \
   -x "$name/.gitignore" \
   -x "$name/.distignore" \
-  -x "$name/languages/*.po" \
-  -x "$name/languages/*.pot" \
+  -x "$name/languages/*" \
+  -x "$name/*.md" \
   -x "*/.DS_Store"
 
 echo "$out"

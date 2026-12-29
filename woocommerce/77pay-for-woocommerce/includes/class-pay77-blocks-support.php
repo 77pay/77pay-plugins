@@ -27,7 +27,7 @@ final class Pay77_Blocks_Support extends AbstractPaymentMethodType {
 			true
 		);
 
-		wp_set_script_translations( 'pay77-blocks', '77pay-for-woocommerce', PAY77_PLUGIN_DIR . 'languages' );
+		wp_set_script_translations( 'pay77-blocks', '77pay-for-woocommerce' );
 
 		return array( 'pay77-blocks' );
 	}

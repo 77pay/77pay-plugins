@@ -1,3 +1,15 @@
+# 1.2.3
+* Verify browser status requests with an order-specific nonce and the guest order key or account ownership.
+* Resolve signed notifications by order ID from the 77 Pay API and verify the stored invoice ID.
+
+# 1.2.2
+
+* Restrict API requests to the 77 Pay HTTPS endpoint and disable redirects.
+* Verify webhook signatures before parsing and validate invoice identifiers.
+* Hold payments for review if the order total or currency changed.
+* Load status checks through WordPress and use directory language packs.
+* Declare the WooCommerce dependency.
+
 # 1.2.1
 
 * Align the package version with the 77 Pay plugin suite.

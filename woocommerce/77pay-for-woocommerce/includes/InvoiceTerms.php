@@ -43,7 +43,7 @@ final class Pay77WooTerms
             '{currency}' => (string) ($payload['fiat_currency_code'] ?? $payload['currency_code']),
         ];
         foreach (['title'=>$title, 'description'=>$description] as $field=>$pattern) {
-            $text = trim(strip_tags(strtr((string) $pattern, $vars)));
+            $text = trim(wp_strip_all_tags(strtr((string) $pattern, $vars)));
             if ($text === '') continue;
             $max = $field === 'title' ? 120 : 500;
             if (preg_match('/^.{0,'.$max.'}/us', $text, $match)) {

@@ -1,4 +1,4 @@
-# 77 Pay for WooCommerce 1.2.1
+# 77 Pay for WooCommerce 1.2.3
 
 Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
 
@@ -10,7 +10,7 @@ Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) pay
 
 1. `process_payment` creates a public invoice through `POST /v1/invoices/public` with the `X-API-KEY` header. The order total goes out as a fiat invoice in the store currency, or as a crypto invoice when the store currency is a crypto ticker known to 77 Pay.
 2. The invoice `uid`, `payment_url` and the expected amount are stored in order meta and the customer is redirected to `payment_url`.
-3. 77 Pay calls the webhook URL of the merchant account (`/?wc-api=pay77`) when the invoice changes state. The handler verifies the RSA-SHA256 signature, looks the order up by `uid` and then re-reads the invoice through `GET /v1/invoices/public/INV<uid>`. Only the API response drives the order status.
+3. 77 Pay calls the webhook URL of the merchant account (`/?wc-api=pay77`) when the invoice changes state. The handler verifies the RSA-SHA256 signature, re-reads the invoice through `GET /v1/invoices/public/INV<uid>`. The API order ID must point to a WooCommerce order with the same invoice UID.
 4. The order-received page and a WP-Cron job (every minute, pending orders) do the same API read, so a lost webhook only delays the confirmation.
 
 Status mapping:
@@ -45,7 +45,6 @@ WooCommerce > Settings > Payments > 77 Pay:
 | Order status after payment | Processing or Completed |
 | Success URL | Optional HTTPS destination after payment. Also sets the payment page return button. |
 | Fail URL | Optional HTTPS destination after failure. |
-| API base URL | `https://app.77.me/api` by default; change for staging |
 | Debug log | Logs requests and webhooks to WooCommerce > Status > Logs, source `pay77` |
 
 Saving the settings performs a connection check with the API key.

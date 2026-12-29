@@ -6,7 +6,7 @@ final class Pay77_Connection {
 	const SIGNED = 'pay77_webhook_receipt';
 
 	private static function fingerprint( $gateway ) {
-		$parts = array( $gateway->get_option( 'api_base_url' ), trim( $gateway->get_option( 'api_key' ) ),
+		$parts = array( Pay77_API_Client::DEFAULT_BASE_URL, trim( $gateway->get_option( 'api_key' ) ),
 			preg_replace( '/\s+/', '', (string) $gateway->get_option( 'public_key' ) ), self::callback() );
 		return hash_hmac( 'sha256', wp_json_encode( $parts ), wp_salt() );
 	}
@@ -83,7 +83,7 @@ final class Pay77_Connection {
 	}
 
 	public static function check() {
-		if ( ! current_user_can( 'manage_woocommerce' ) || ! current_user_can( 'edit_shop_orders' ) || 'POST' !== $_SERVER['REQUEST_METHOD'] ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! current_user_can( 'edit_shop_orders' ) || ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) {
 			self::finish_test( false, __( 'Refresh the settings page and check the last order before retrying.', '77pay-for-woocommerce' ), 403 );
 		}
 		$gateway = pay77_gateway();

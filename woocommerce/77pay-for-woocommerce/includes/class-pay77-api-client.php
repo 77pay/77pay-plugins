@@ -17,13 +17,10 @@ class Pay77_API_Client {
 
 	const DEFAULT_BASE_URL = 'https://app.77.me/api';
 
-	private $base_url;
 	private $api_key;
 	private $debug;
 
-	public function __construct( $base_url, $api_key, $debug = false ) {
-$this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT_BASE_URL );
-		if ($this->base_url === 'https://77.me/api') { $this->base_url = 'https://app.77.me/api'; }
+	public function __construct( $api_key, $debug = false ) {
 		$this->api_key  = trim( (string) $api_key );
 		$this->debug    = (bool) $debug;
 	}
@@ -43,7 +40,7 @@ $this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT
         return $fallback;
     }
     public function get_invoice( $invoice_id ) {
-        $scope='pay77_delay_'.hash('sha256',$this->base_url.'|'.$this->api_key);
+        $scope='pay77_delay_'.hash('sha256',self::DEFAULT_BASE_URL.'|'.$this->api_key);
         self::$pause110=max(0,(int)get_transient($scope)-time());
         if(self::$pause110)return new WP_Error('pay77_wait','Retry later');
 		return $this->request( 'GET', '/v1/invoices/public/' . rawurlencode( $invoice_id ) );
@@ -62,7 +59,7 @@ $this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT
 	}
 
 	private function request( $method, $path, $body = null, $authenticated = true ) {
-		$url  = $this->base_url . $path;
+		$url  = self::DEFAULT_BASE_URL . $path;
 		$args = array(
 			'method'  => $method,
 			'timeout' => 30,
@@ -84,14 +81,14 @@ $this->base_url = untrailingslashit( trim( (string) $base_url ) ?: self::DEFAULT
 
 		$this->log( $method . ' ' . $path );
 
-		$response = wp_remote_request( $url, $args );
+		$response = wp_safe_remote_request( $url, $args );
         if ($method==='GET' && strpos($url,'/invoices/public/')!==false){
             $http=is_wp_error($response)?0:(int)wp_remote_retrieve_response_code($response);
             $retry=$http?wp_remote_retrieve_header($response,'retry-after'):'';
             if ($http===429 || ($http===503 && $retry!=='')){
                 self::$pause110=max($http===429?10:5,self::delay110(is_string($retry)?$retry:'',time()));
                 if($http===429)set_transient('pay77_slow_'.hash('sha256',$url),1,180);
-                set_transient('pay77_delay_'.hash('sha256',$this->base_url.'|'.$this->api_key),time()+self::$pause110,self::$pause110);
+                set_transient('pay77_delay_'.hash('sha256',self::DEFAULT_BASE_URL.'|'.$this->api_key),time()+self::$pause110,self::$pause110);
             }
             if(get_transient('pay77_slow_'.hash('sha256',$url)))self::$pause110=max(10,self::$pause110);
             if(class_exists('Pay77Wait110_WooCommerce'))Pay77Wait110_WooCommerce::http($http,is_string($retry)?$retry:'');

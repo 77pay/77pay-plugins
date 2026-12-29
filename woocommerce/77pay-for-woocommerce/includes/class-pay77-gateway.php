@@ -32,6 +32,17 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 		add_action( 'woocommerce_admin_order_data_after_billing_address', array( $this, 'admin_order_details' ) );
 	}
 
+	public function init_settings() {
+		parent::init_settings();
+		// Never move credentials from an old custom API to the production API.
+		$legacy = $this->settings['api_base_url'] ?? '';
+		if ( ! is_string( $legacy ) || ! in_array( untrailingslashit( trim( $legacy ) ), array( '', Pay77_API_Client::DEFAULT_BASE_URL, 'https://77.me/api' ), true ) ) {
+			$this->settings['api_key'] = '';
+			$this->settings['public_key'] = '';
+		}
+		unset( $this->settings['api_base_url'] );
+	}
+
 	public function init_form_fields() {
 		$required = ' <span class="pay77-required" aria-hidden="true">*</span><span class="screen-reader-text"> ' . esc_html__( 'Required', '77pay-for-woocommerce' ) . '</span>';
 		$this->form_fields = array(
@@ -154,13 +165,6 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 				'title' => __( 'Advanced settings', '77pay-for-woocommerce' ),
 				'type'  => 'title',
 			),
-			'api_base_url'      => array(
-				'title'       => __( 'API base URL', '77pay-for-woocommerce' ),
-				'type'        => 'text',
-				'description' => __( 'Change only if 77 Pay support asked you to use another endpoint, for example a staging environment.', '77pay-for-woocommerce' ),
-				'default'     => Pay77_API_Client::DEFAULT_BASE_URL,
-				'desc_tip'    => false,
-			),
 			'debug'             => array(
 				'title'       => __( 'Debug log', '77pay-for-woocommerce' ),
 				'type'        => 'checkbox',
@@ -189,7 +193,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 	}
 
 	public function api_client() {
-		return new Pay77_API_Client( $this->get_option( 'api_base_url' ), $this->get_option( 'api_key' ), 'yes' === $this->get_option( 'debug' ) );
+		return new Pay77_API_Client( $this->get_option( 'api_key' ), 'yes' === $this->get_option( 'debug' ) );
 	}
 
 	public function log( $message, $level = 'debug' ) {
@@ -235,7 +239,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
                 WC_Admin_Settings::add_error(__('Enter the API key and a complete RSA public key (PEM). Settings were not saved.', '77pay-for-woocommerce'));
                 return false;
             }
-            $result = (new Pay77_API_Client($value('api_base_url'), $api, false))->list_invoices(1);
+            $result = (new Pay77_API_Client($api, false))->list_invoices(1);
             if (is_wp_error($result) || !is_array($result['invoices'] ?? null)) {
                 WC_Admin_Settings::add_error(__('77 Pay connection failed. Previous settings were kept.', '77pay-for-woocommerce'));
                 return false;
@@ -281,53 +285,25 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 			return;
 		}
 
-		if ( ! $order->is_paid() ) {
-			require_once __DIR__ . '/Wait110.php';
-            $key110=isset($_GET['key']) && is_string($_GET['key']) ? sanitize_text_field(wp_unslash($_GET['key'])) : '';
-            $owner110=$order->get_customer_id() && (int)$order->get_customer_id()===get_current_user_id();
-            if (!$owner110 && (!$key110 || !hash_equals($order->get_order_key(),$key110))) return;
-            $tick110=\Pay77Wait110_WooCommerce::claim($order->get_meta(Pay77_Order_Sync::META_UID),time());
-            if($tick110)$result110=Pay77_Order_Sync::sync_order( $order, $this );
-            $order=wc_get_order($order_id);
-            if (!$order) return;
-
-        // The thank-you page already performed the first authenticated lookup.
-        $ticket110=$order->get_order_key();
-        if (!Pay77Wait110_WooCommerce::$delay || !$ticket110 || !$tick110 || !$order->has_status('pending')) return;
-        $url110=WC()->api_request_url('pay77_status110');
-        $params110=wp_json_encode(array($url110,$order->get_id(),$ticket110,wp_create_nonce('pay77_status110')),JSON_HEX_TAG|JSON_HEX_AMP);
-        if ($params110) {
-            $js110="(function(){let [url,id,key,nonce]=".$params110.";
-                if(new URL(url,location.href).origin!==location.origin)return;
-                async function poll(){
-                    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
-                    let delay=15;
-                    try{
-                      const r=await fetch(url,{method:'POST',cache:'no-store',redirect:'error',signal:ctl.signal,body:new URLSearchParams({id,key,nonce})});
-                      if(r.status===403||r.status===404)return;
-                      if(r.ok){const v=await r.json();if(v.nonce)nonce=v.nonce;if(v.done){location.reload();return;}if(v.stop)return;delay=Math.max(5,Number(v.wait)||15);}
-                    }catch(e){}finally{clearTimeout(timer);}
-                    setTimeout(poll,Math.min(delay,86400)*1000);
-                }
-                const delay=".min(86400,max(5,Pay77Wait110_WooCommerce::$delay,Pay77_API_Client::$pause110)).";
-                setTimeout(poll,delay*1000);
-            })();";
-            wp_print_inline_script_tag($js110);
-        }
-
-		}
-
-		if ( ! $order->has_status( 'pending' ) ) {
+		if ( ! $order->has_status( 'pending' ) || ! $order->get_meta( Pay77_Order_Sync::META_UID ) ) {
 			return;
 		}
 
-		$payment_url = $order->get_meta( Pay77_Order_Sync::META_PAYMENT_URL );
-
+		// The first status request verifies the nonce and the guest order key or account ownership.
+		wp_enqueue_script( 'pay77-status', PAY77_PLUGIN_URL . 'assets/js/status.js', array(), PAY77_VERSION, true );
+		wp_localize_script(
+			'pay77-status',
+			'pay77Status',
+			array(
+				'url'   => WC()->api_request_url( 'pay77_status110' ),
+				'id'    => $order->get_id(),
+				'nonce' => wp_create_nonce( 'pay77_status110_' . $order->get_id() ),
+				'owner' => $order->get_customer_id() && (int) $order->get_customer_id() === get_current_user_id(),
+			)
+		);
 		echo '<section class="pay77-thankyou woocommerce-info">';
 		echo '<p>' . esc_html__( 'Your 77 Pay payment is being confirmed. The order will be updated automatically once the payment is received.', '77pay-for-woocommerce' ) . '</p>';
-		if ( $payment_url ) {
-			echo '<p><a class="button" href="' . esc_url( $payment_url ) . '">' . esc_html__( 'Open the payment page', '77pay-for-woocommerce' ) . '</a></p>';
-		}
+		echo '<p hidden><a class="button pay77-reopen">' . esc_html__( 'Open the payment page', '77pay-for-woocommerce' ) . '</a></p>';
 		echo '</section>';
 	}
 
@@ -512,7 +488,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 	private function crypto_currency_options() {
 		$options = get_transient( self::CURRENCIES_TRANSIENT );
 
-		if ( ! is_array( $options ) && is_admin() && isset( $_GET['section'] ) && 'pay77' === $_GET['section'] ) {
+		if ( ! is_array( $options ) && is_admin() && current_user_can( 'manage_woocommerce' ) && 'pay77' === ( $GLOBALS['current_section'] ?? '' ) ) {
 			$options = $this->fetch_crypto_currency_options();
 			set_transient( self::CURRENCIES_TRANSIENT, $options, empty( $options ) ? HOUR_IN_SECONDS : 12 * HOUR_IN_SECONDS );
 		}
@@ -532,7 +508,7 @@ class Pay77_Gateway extends WC_Payment_Gateway {
 	}
 
 	private function fetch_crypto_currency_options() {
-		$client = new Pay77_API_Client( $this->get_option( 'api_base_url' ), '', false );
+		$client = new Pay77_API_Client( '', false );
 		$result = $client->get_crypto_currencies();
 
 		if ( is_wp_error( $result ) || empty( $result['currencies'] ) || ! is_array( $result['currencies'] ) ) {

@@ -1,10 +1,10 @@
 === 77 Pay for WooCommerce ===
-Contributors: 77
+Contributors: 77pay
 Tags: woocommerce, payments, crypto, cryptocurrency, usdt
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,6 +58,17 @@ Use the exact HTTPS webhook URL from the gateway settings. Allow POST there with
 
 == Changelog ==
 
+= 1.2.3 =
+* Verify browser status requests with an order-specific nonce and the guest order key or account ownership.
+* Resolve signed notifications by order ID from the 77 Pay API and verify the stored invoice ID.
+
+= 1.2.2 =
+* Restrict API requests to the 77 Pay HTTPS endpoint and disable redirects.
+* Verify webhook signatures before parsing and validate invoice identifiers.
+* Hold payments for review if the order total or currency changed.
+* Load status checks through WordPress and use directory language packs.
+* Declare the WooCommerce dependency.
+
 = 1.2.1 =
 * Align the package version with the 77 Pay plugin suite.
 
@@ -77,3 +88,8 @@ Use the exact HTTPS webhook URL from the gateway settings. Allow POST there with
 
 = 1.0.0 =
 * Initial release.
+
+== Upgrade Notice ==
+
+= 1.2.2 =
+The API destination is now fixed. If you previously used a custom endpoint, enter credentials for the production 77 Pay service before resuming checkout.

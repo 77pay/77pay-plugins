@@ -25,59 +25,6 @@ class Pay77_Order_Sync {
 		return 0 === strpos( $invoice_id, 'INV' ) ? substr( $invoice_id, 3 ) : $invoice_id;
 	}
 
-	public static function find_order_by_uid( $uid ) {
-		$uid = sanitize_text_field( (string) $uid );
-		if ( '' === $uid ) {
-			return null;
-		}
-
-		$order_id = self::hpos_enabled() ? self::order_id_from_hpos_meta( $uid ) : self::order_id_from_postmeta( $uid );
-		if ( ! $order_id ) {
-			return null;
-		}
-
-		$order = wc_get_order( $order_id );
-		if ( ! $order instanceof WC_Order || $order->get_payment_method() !== PAY77_GATEWAY_ID ) {
-			return null;
-		}
-
-		return $order;
-	}
-
-	private static function hpos_enabled() {
-		return class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
-			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
-	}
-
-	private static function order_id_from_hpos_meta( $uid ) {
-		$orders = wc_get_orders(
-			array(
-				'limit'      => 1,
-				'return'     => 'ids',
-				'meta_query' => array(
-					array(
-						'key'   => self::META_UID,
-						'value' => $uid,
-					),
-				),
-			)
-		);
-
-		return ! empty( $orders ) ? (int) $orders[0] : 0;
-	}
-
-	private static function order_id_from_postmeta( $uid ) {
-		global $wpdb;
-
-		return (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value = %s ORDER BY post_id DESC LIMIT 1",
-				self::META_UID,
-				$uid
-			)
-		);
-	}
-
 	public static function store_invoice( WC_Order $order, array $invoice, $expected_amount, $expected_currency ) {
 		$uid = isset( $invoice['uid'] ) ? $invoice['uid'] : self::uid_from_invoice_id( $invoice['id'] );
 
@@ -90,41 +37,62 @@ class Pay77_Order_Sync {
 		$order->save();
 	}
 
-	public static function sync_order( WC_Order $order, Pay77_Gateway $gateway, $force=false ) {
-        require_once __DIR__ . '/Wait110.php';
-        $guard110=\Pay77Wait110_WooCommerce::guard($order->get_meta( self::META_UID ));
-        $fresh110=wc_get_order($order->get_id()); if (!$fresh110 || $fresh110->get_meta(self::META_UID)!==$order->get_meta( self::META_UID )) return new WP_Error('pay77_changed','Order changed'); $order=$fresh110;
+	public static function sync_order( WC_Order $order, Pay77_Gateway $gateway, $force = false ) {
+		return self::sync_invoice( (string) $order->get_meta( self::META_UID ), $gateway, $force, $order->get_id() );
+	}
 
-		$uid = $order->get_meta( self::META_UID );
-		if ( '' === (string) $uid ) {
+	public static function sync_webhook( $uid, Pay77_Gateway $gateway ) {
+		return self::sync_invoice( $uid, $gateway, true, 0 );
+	}
+
+	private static function sync_invoice( $uid, Pay77_Gateway $gateway, $force, $order_id ) {
+		if ( '' === $uid ) {
 			return new WP_Error( 'pay77_no_invoice', __( 'The order has no 77 Pay invoice attached.', '77pay-for-woocommerce' ) );
 		}
-
-		$last=(string)$order->get_meta(self::META_LAST_STATUS);
-        if($order->is_paid() || (!$force && Pay77Wait110_WooCommerce::terminal($last))){
-            Pay77Wait110_WooCommerce::$delay=0;return ['status'=>$last];
-        }
-        if(!Pay77Wait110_WooCommerce::begin($uid,$last,hash('sha256',(string)$gateway->get_option('api_key')),$force)){
-            return $force?new WP_Error('pay77_pause','Retry later'):['status'=>$last];
-        }
-        try {
-        $result = $gateway->api_client()->get_invoice( self::invoice_id_from_uid( $uid ) );
-		if ( is_wp_error( $result ) ) {
-			return $result;
+		require_once __DIR__ . '/Wait110.php';
+		$guard = Pay77Wait110_WooCommerce::guard( $uid );
+		$last  = '';
+		if ( $order_id ) {
+			$order = wc_get_order( $order_id );
+			if ( ! $order instanceof WC_Order || $order->get_meta( self::META_UID ) !== $uid || 'pay77' !== $order->get_payment_method() ) {
+				return new WP_Error( 'pay77_changed', 'Order changed' );
+			}
+			$last = (string) $order->get_meta( self::META_LAST_STATUS );
+			if ( $order->is_paid() || ( ! $force && Pay77Wait110_WooCommerce::terminal( $last ) ) ) {
+				Pay77Wait110_WooCommerce::$delay = 0;
+				return array( 'status' => $last );
+			}
 		}
 
-		if ( empty( $result['invoice'] ) || ! is_array( $result['invoice'] ) ) {
-			return new WP_Error( 'pay77_bad_response', __( '77 Pay API returned an unexpected response.', '77pay-for-woocommerce' ) );
+		$scope = hash( 'sha256', (string) $gateway->get_option( 'api_key' ) );
+		if ( ! Pay77Wait110_WooCommerce::begin( $uid, $last, $scope, $force ) ) {
+			return $force ? new WP_Error( 'pay77_pause', 'Retry later' ) : array( 'status' => $last );
 		}
-
-		$i=$result['invoice'];
-        if(($i['id']??'')!==self::invoice_id_from_uid($uid)||($i['uid']??$uid)!==$uid||
-           (string)($i['merchant_invoice_id']??'')!==(string)$order->get_id())return new WP_Error('pay77_identity','Invoice identity mismatch');
-        self::apply_invoice($order,$i,$gateway);
-        Pay77Wait110_WooCommerce::finish($i['status']??null);
-
-		return $result['invoice'];
-        }finally{Pay77Wait110_WooCommerce::finish();}
+		try {
+			$result = $gateway->api_client()->get_invoice( self::invoice_id_from_uid( $uid ) );
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+			// Resolve the order by its primary key from the authenticated API, never from webhook data.
+			$invoice = $result['invoice'] ?? null;
+			$ref     = $invoice['merchant_invoice_id'] ?? null;
+			if ( ! is_array( $invoice ) || ( $invoice['id'] ?? '' ) !== self::invoice_id_from_uid( $uid )
+				|| ( $invoice['uid'] ?? $uid ) !== $uid || ( ! is_string( $ref ) && ! is_int( $ref ) )
+				|| ! preg_match( '/^[1-9][0-9]*$/D', (string) $ref ) || (string) (int) $ref !== (string) $ref
+				|| ( $order_id && (int) $ref !== $order_id ) ) {
+				return new WP_Error( 'pay77_identity', 'Invoice identity mismatch' );
+			}
+			$order = wc_get_order( (int) $ref );
+			if ( ! $order instanceof WC_Order || $order->get_meta( self::META_UID ) !== $uid
+				|| $order->get_payment_method() !== PAY77_GATEWAY_ID ) {
+				return new WP_Error( 'pay77_identity', 'Order not found' );
+			}
+			self::apply_invoice( $order, $invoice, $gateway );
+			Pay77Wait110_WooCommerce::finish( $invoice['status'] ?? null );
+			return $invoice;
+		} finally {
+			Pay77Wait110_WooCommerce::finish();
+		}
 	}
 
 	public static function apply_invoice( WC_Order $order, array $invoice, Pay77_Gateway $gateway ) {
@@ -195,20 +163,6 @@ class Pay77_Order_Sync {
 	private static function amount_mismatch( WC_Order $order, array $invoice ) {
 		$expected_amount = $order->get_meta( self::META_EXPECTED_AMOUNT );
 		$expected_currency = $order->get_meta( self::META_EXPECTED_CURRENCY );
-		$quote = $order->get_meta( '_pay77_fee_quote' );
-		if ( $quote !== '' || ( $invoice['who_covers_fee'] ?? '' ) === 'user' ) {
-			if ( $order->get_currency() !== $expected_currency || wc_format_decimal( $order->get_total(), 8 ) !== wc_format_decimal( $expected_amount, 8 )
-				|| ! Pay77WooTerms::matches( $quote, $invoice, $expected_amount, $expected_currency ) ) {
-				return '77 Pay fee or total mismatch. Review the payment manually.';
-			}
-			return '';
-		}
-		$fiat = $invoice['fiat_currency_code'] ?? null;
-		$use_fiat = is_string($fiat) && is_string($expected_currency)
-			&& strtoupper($fiat) === strtoupper($expected_currency);
-		$actual_amount = $invoice[$use_fiat ? 'fiat_amount' : 'amount'] ?? null;
-		$actual_currency = $use_fiat ? $fiat : ($invoice['currency_code'] ?? null);
-
 		// Compare decimal values without allowing a whole cent or atomic unit of drift.
 		$decimal = static function ($value) {
 			if (is_float($value) && is_finite($value) && $value > 0) {
@@ -222,6 +176,22 @@ class Pay77_Order_Sync {
 			return $digits === '.' ? null : $digits;
 		};
 		$expected = $decimal($expected_amount);
+		if ( null === $expected || $decimal( $order->get_total() ) !== $expected || $order->get_currency() !== $expected_currency ) {
+			return __( '77 Pay order total or currency changed. Review the payment manually.', '77pay-for-woocommerce' );
+		}
+		$quote = $order->get_meta( '_pay77_fee_quote' );
+		if ( $quote !== '' || ( $invoice['who_covers_fee'] ?? '' ) === 'user' ) {
+			if ( ! Pay77WooTerms::matches( $quote, $invoice, $expected_amount, $expected_currency ) ) {
+				return '77 Pay fee or total mismatch. Review the payment manually.';
+			}
+			return '';
+		}
+		$fiat = $invoice['fiat_currency_code'] ?? null;
+		$use_fiat = is_string($fiat) && is_string($expected_currency)
+			&& strtoupper($fiat) === strtoupper($expected_currency);
+		$actual_amount = $invoice[$use_fiat ? 'fiat_amount' : 'amount'] ?? null;
+		$actual_currency = $use_fiat ? $fiat : ($invoice['currency_code'] ?? null);
+
 		$actual = $decimal($actual_amount);
 		if ($expected === null || $actual === null || !is_string($expected_currency)
 			|| trim($expected_currency) === '' || !is_string($actual_currency)) {

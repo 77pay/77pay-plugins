@@ -105,19 +105,4 @@ final class Pay77Wait110_WooCommerce {
         self::$delay=$d;$r['due']=$now+$d;self::saveState(self::$id,$r);
     }
     static function claim($uid,$now){return $uid && getenv('PAY77_FAST')!=='0';}
-    public static function wait($status,$inline=false) {
-        if(!self::$delay)return;
-        if (!in_array($status,array('created','trade_initiated','searching_transaction','awaiting_confirmation','awaiting_crypto_currency','pending'),true)) return;
-        $ru = 0 === stripos( determine_locale(), 'ru' );
-        $msg=$ru?'Проверяем оплату. Повторно платить не нужно.':'Checking payment. Please do not pay again.';
-        if ($inline) {
-            echo '<p role="status">'.esc_html($msg).'</p><script>setTimeout(function(){location.reload()},5000)</script>';
-            return;
-        }
-        if(headers_sent())return;
-        header('Cache-Control: private, no-store');header('Referrer-Policy: no-referrer');
-        header('Content-Type: text/html; charset=UTF-8');
-        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="'.(int)self::$delay.'"><title>77 Pay</title><main style="max-width:32rem;margin:15vh auto;padding:1rem;font:1.2rem system-ui"><strong>77 Pay</strong><p role="status">'.esc_html($msg).'</p></main>';
-        exit;
-    }
 }

@@ -10,54 +10,68 @@ class Pay77_Webhook_Handler {
 			self::respond( 503, 'Gateway unavailable' );
 		}
 
-		$raw     = file_get_contents( 'php://input' );
-		$payload = json_decode( (string) $raw, true );
+		// Signatures cover the exact request bytes. Only use validated identifiers below.
+		$raw = file_get_contents( 'php://input', false, null, 0, 1048577 );
+		if ( false === $raw || '' === $raw || strlen( $raw ) > 1048576 ) {
+			self::respond( 400, 'Invalid body' );
+		}
+		$public_key = trim( (string) $gateway->get_option( 'public_key' ) );
+		if ( ! self::verify_signature( $raw, self::signature_from_request(), $public_key ) ) {
+			self::respond( 403, 'Invalid signature' );
+		}
 
-		$gateway->log( 'Webhook received' );
-
+		$payload = json_decode( $raw, true, 32 );
 		if ( ! is_array( $payload ) ) {
 			self::respond( 400, 'Invalid JSON' );
 		}
-
-		$uid = '';
-		if ( ! empty( $payload['uid'] ) ) {
-			$uid = (string) $payload['uid'];
-		} elseif ( ! empty( $payload['id'] ) ) {
-			$uid = Pay77_Order_Sync::uid_from_invoice_id( $payload['id'] );
+		$uid = array_key_exists( 'uid', $payload ) ? $payload['uid'] : '';
+		if ( array_key_exists( 'id', $payload ) ) {
+			if ( ! is_string( $payload['id'] ) || ! preg_match( '/\AINV([a-zA-Z0-9_-]{1,128})\z/', $payload['id'], $matches )
+				|| ( array_key_exists( 'uid', $payload ) && $uid !== $matches[1] ) ) {
+				self::respond( 400, 'Invalid invoice id' );
+			}
+			$uid = $matches[1];
 		}
-
-		if ( '' === $uid ) {
-			self::respond( 400, 'Missing invoice uid' );
+		if ( ! is_string( $uid ) || ! preg_match( '/\A[a-zA-Z0-9_-]{1,128}\z/', $uid ) ) {
+			self::respond( 400, 'Invalid invoice uid' );
 		}
+		$uid = sanitize_text_field( $uid );
 
-		$public_key = trim( (string) $gateway->get_option( 'public_key' ) );
-		$signature = self::signature_from_request();
-		if (!self::verify_signature( (string) $raw, $signature, $public_key )) {
-		    self::respond(403, 'Invalid signature');
-		}
-		$verified = true;
-
-		$order = Pay77_Order_Sync::find_order_by_uid( $uid );
-		if ( ! $order ) {
-			$gateway->log( 'Webhook for unknown invoice uid ' . $uid, 'warning' );
-			self::respond( 404, 'Order not found' );
-		}
-
-		Pay77_Connection::record_webhook( $gateway );
-		$result = Pay77_Order_Sync::sync_order( $order, $gateway, $verified );
+		$result = Pay77_Order_Sync::sync_webhook( $uid, $gateway );
 		if ( is_wp_error( $result ) ) {
-			$gateway->log( 'Webhook sync failed for order #' . $order->get_id() . ': ' . $result->get_error_message(), 'error' );
+			$data = $result->get_error_data();
+			if ( 'pay77_identity' === $result->get_error_code() || 404 === ( $data['status'] ?? 0 ) ) {
+				$gateway->log( 'Webhook for unknown invoice', 'warning' );
+				self::respond( 404, 'Order not found' );
+			}
+			$gateway->log( 'Webhook sync failed', 'error' );
 			self::respond( 500, 'Sync failed' );
 		}
 
+		Pay77_Connection::record_webhook( $gateway );
 		self::respond( 200, 'OK' );
+	}
+
+	private static function clean_signature( $value ) {
+		if ( ! is_string( $value ) || strlen( $value ) > 2048 || ! preg_match( '~\A[A-Za-z0-9+/_-]+={0,2}\z~', $value ) ) {
+			return '';
+		}
+		return sanitize_text_field( $value );
 	}
 
 	public static function signature_from_request() {
 		$candidates = array( 'HTTP_HTTP_PAYLOAD_SIGNATURE', 'HTTP_PAYLOAD_SIGNATURE', 'HTTP_X_PAYLOAD_SIGNATURE' );
 		foreach ( $candidates as $key ) {
 			if ( ! empty( $_SERVER[ $key ] ) ) {
-				return trim( wp_unslash( $_SERVER[ $key ] ) );
+				if ( ! is_string( $_SERVER[ $key ] ) ) {
+					return '';
+				}
+				$signature = sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
+				// Reject changed input instead of accepting a repaired signature.
+				if ( ! hash_equals( $signature, wp_unslash( $_SERVER[ $key ] ) ) ) {
+					return '';
+				}
+				return self::clean_signature( $signature );
 			}
 		}
 
@@ -65,7 +79,7 @@ class Pay77_Webhook_Handler {
 			foreach ( (array) getallheaders() as $name => $value ) {
 				$normalized = strtolower( str_replace( '-', '_', $name ) );
 				if ( in_array( $normalized, array( 'payload_signature', 'http_payload_signature', 'x_payload_signature' ), true ) ) {
-					return trim( (string) $value );
+					return self::clean_signature( $value );
 				}
 			}
 		}
