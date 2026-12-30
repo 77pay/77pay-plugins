@@ -1,4 +1,4 @@
-# 77 Pay for WooCommerce 1.2.3
+# 77 Pay for WooCommerce 1.2.4
 
 Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) payment page. You can enable automatic conversion to stablecoins to reduce exposure to price swings.
 

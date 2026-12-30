@@ -4,7 +4,7 @@ Tags: woocommerce, payments, crypto, cryptocurrency, usdt
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,7 +34,17 @@ The extension is free to install. You need an approved 77 Pay merchant account a
 
 == External services ==
 
-This extension connects to 77 Pay to check credentials, retrieve supported currencies, create payment invoices and confirm payment status. It sends the merchant API key, order reference, amount, currency, invoice text, payment options and return URLs as needed. Customers complete payment on the hosted payment page. Review the service terms and privacy information on https://77.me before activating the gateway.
+This plugin requires 77 Pay to create cryptocurrency invoices and verify payments. It connects to the [77 Pay API](https://app.77.me/api). Customers complete payment on a page hosted by 77 Pay.
+
+* When a store administrator opens the 77 Pay settings and the currency list is not cached, the plugin requests the supported cryptocurrencies without sending an API key or order details.
+* When you save credentials or click Test connection, the plugin uses your merchant API key to request a limited invoice list and check access. A connection test can also create a real 1 USD order and invoice using the invoice data described below. Payment is optional.
+* When a customer pays with 77 Pay or you create a test invoice, the plugin sends the order ID, amount, currency, invoice type, title, description, expiry time, fee payer, applicable cryptocurrency choices and return URLs. The default title includes the order number and store name. The default description includes product names and quantities for customer orders. You can customize the text and URLs in the settings. Default WooCommerce return URLs can include the order key.
+* When checking an existing invoice at checkout, after a webhook, on the customer's return or during scheduled payment checks, the plugin sends the invoice identifier to verify the payment before updating the order.
+
+The merchant API key authenticates invoice requests. The webhook public key stays on your site and is used to verify signatures.
+
+[77 Pay User Agreement (Terms of Service)](https://77.me/user-agreement)
+[77 Pay Privacy Policy](https://77.me/privacy-policy)
 
 == Frequently Asked Questions ==
 
@@ -57,6 +67,10 @@ Use the exact HTTPS webhook URL from the gateway settings. Allow POST there with
 77 Pay rejects return URLs that point to localhost, private networks or `.local` hosts. Use a public hostname, for example through a tunnel, when testing.
 
 == Changelog ==
+
+= 1.2.4 =
+* Avoid loading the cron schedule translation before WordPress initializes.
+* Document the 77 Pay API, data sent during checkout and payment checks, and links to the User Agreement and Privacy Policy.
 
 = 1.2.3 =
 * Verify browser status requests with an order-specific nonce and the guest order key or account ownership.

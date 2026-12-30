@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 77 Pay for WooCommerce
  * Description: Accept BTC, ETH and USDT across networks such as Ethereum and TRON. Automatic conversion to stablecoins available. Fees range from 0.3% to 1%.
- * Version: 1.2.3
+ * Version: 1.2.4
  * Author: 77 Pay
  * Author URI: https://77.me
  * Text Domain: 77pay-for-woocommerce
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PAY77_VERSION', '1.2.3' );
+define( 'PAY77_VERSION', '1.2.4' );
 define( 'PAY77_PLUGIN_FILE', __FILE__ );
 define( 'PAY77_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PAY77_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -53,7 +53,7 @@ function pay77_schedule_cron() {
 function pay77_cron_schedules( $schedules ) {
 	$schedules[ PAY77_CRON_INTERVAL ] = array(
 		'interval' => MINUTE_IN_SECONDS,
-		'display'  => __( 'Every minute (77 Pay)', '77pay-for-woocommerce' ),
+		'display'  => did_action( 'init' ) ? __( 'Every minute (77 Pay)', '77pay-for-woocommerce' ) : 'Every minute (77 Pay)',
 	);
 
 	return $schedules;
@@ -87,7 +87,7 @@ function pay77_init() {
 	add_action( PAY77_CRON_HOOK, array( 'Pay77_Order_Sync', 'sync_pending_orders' ) );
 	add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'pay77_plugin_action_links' );
 
-	pay77_schedule_cron();
+	add_action( 'init', 'pay77_schedule_cron' );
 }
 
 function pay77_missing_woocommerce_notice() {

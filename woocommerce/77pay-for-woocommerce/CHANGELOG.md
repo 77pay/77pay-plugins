@@ -1,3 +1,7 @@
+# 1.2.4
+* Document the 77 Pay API, data sent during payment processing and links to the User Agreement and Privacy Policy.
+* Defer cron schedule translation until WordPress initializes.
+
 # 1.2.3
 * Verify browser status requests with an order-specific nonce and the guest order key or account ownership.
 * Resolve signed notifications by order ID from the 77 Pay API and verify the stored invoice ID.
