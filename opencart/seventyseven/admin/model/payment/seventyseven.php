@@ -10,6 +10,7 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 			`uid` VARCHAR(32) NOT NULL DEFAULT '',
 			`invoice_id` VARCHAR(40) NOT NULL DEFAULT '',
 			`payment_url` TEXT,
+			`pay77_quote` VARCHAR(64) NOT NULL DEFAULT '',
 			`expected_amount` DECIMAL(20,8) NOT NULL DEFAULT 0,
 			`expected_currency` VARCHAR(8) NOT NULL DEFAULT '',
 			`last_status` VARCHAR(40) NOT NULL DEFAULT '',
@@ -23,6 +24,7 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 	}
 
 	public function uninstall(): void {
+        $this->db->query("DROP TABLE IF EXISTS ".DB_PREFIX."seventyseven_test");
 		$this->db->query("DROP TABLE IF EXISTS `" . DB_PREFIX . "seventyseven_invoice`");
 	}
 }

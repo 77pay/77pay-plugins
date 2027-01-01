@@ -63,7 +63,7 @@ class Seventyseven extends \Opencart\System\Engine\Controller {
 		$payload = json_decode($raw, true);
 
 		if ($this->config->get('payment_seventyseven_debug')) {
-			$model->log('Webhook received: ' . $raw);
+			$model->log('Webhook received');
 		}
 
 		if (!is_array($payload)) {
@@ -83,6 +83,13 @@ class Seventyseven extends \Opencart\System\Engine\Controller {
 			return;
 		}
 
+		$public_key = trim((string)$this->config->get('payment_seventyseven_public_key'));
+		$signature = \Seventyseven\Client::signatureFromServer($this->request->server);
+		if (!\Seventyseven\Client::verifySignature($raw, $signature, $public_key)) {
+		    $this->respond(403, 'Invalid signature');
+		    return;
+		}
+
 		$row = $model->getRowByUid($uid);
 		if (!$row) {
 			$model->log('Webhook for unknown invoice uid ' . $uid);
@@ -90,18 +97,12 @@ class Seventyseven extends \Opencart\System\Engine\Controller {
 			return;
 		}
 
-		$public_key = trim((string)$this->config->get('payment_seventyseven_public_key'));
-		if ($public_key !== '') {
-			$signature = \Seventyseven\Client::signatureFromServer($this->request->server);
-			if (\Seventyseven\Client::verifySignature($raw, $signature, $public_key)) {
-				if ($this->config->get('payment_seventyseven_debug')) {
-					$model->log('Webhook signature verified for order #' . $row['order_id']);
-				}
-			} else {
-				$model->log('Webhook signature could not be verified for order #' . $row['order_id'] . '; falling back to the API lookup.');
-			}
-		}
-
+        require_once DIR_EXTENSION.'seventyseven/system/library/seventyseven/connection.php';
+        try {
+            (new \Seventyseven\Connection($this->db,$this->config))->signed((string)($payload['status']??''));
+        } catch (\Throwable $e) {
+            $model->log('Webhook receipt unavailable');
+        }
 		if ($model->syncOrder($row) === null) {
 			$this->respond(500, 'Sync failed');
 			return;

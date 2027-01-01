@@ -8,14 +8,15 @@ Customers choose a cryptocurrency and network on the [77 Pay](https://77.me) pay
 
 The plugins are free to install.
 
-## WooCommerce and Magento 2
+## WooCommerce, Magento 2 and OpenCart
 
 | Platform | Setup | Download |
 | --- | --- | --- |
 | WooCommerce 1.2.4 | [Guide](woocommerce/77pay-for-woocommerce/) | [WordPress plugin ZIP](releases/1.2.4/77pay-woocommerce-1.2.4.zip?raw=true) |
 | Magento 2 1.2.3 | [Guide](magento/pay77/) | [Manual installation ZIP](releases/1.2.3/77pay-magento2-1.2.3.zip?raw=true) · [Composer package](releases/1.2.3/pay77-module-payment-1.2.3.zip?raw=true) |
+| OpenCart 1.2.3 | [Guide](opencart/seventyseven/) | [Installer ZIP](releases/1.2.3/seventyseven.ocmod.zip?raw=true) · [OpenCart Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=53199) |
 
-SHA-256 checksums · [WooCommerce](releases/1.2.4/COMMERCE-SHA256SUMS.txt) · [Magento 2](releases/1.2.3/COMMERCE-SHA256SUMS.txt)
+SHA-256 checksums · [WooCommerce](releases/1.2.4/COMMERCE-SHA256SUMS.txt) · [Magento 2 and OpenCart](releases/1.2.3/COMMERCE-SHA256SUMS.txt)
 
 Install one Magento package only. The manual archive includes the app/code path. The Composer package has composer.json at the root.
 
@@ -53,7 +54,6 @@ The final packages passed installation checks on eight test configurations. Live
 ## Other integrations
 
 - CS-Cart [Store Builder and Multi-Vendor](cscart/pay77/)
-- OpenCart [OpenCart 4.0.2.x](opencart/seventyseven/)
 - PrestaShop [PrestaShop 1.7.6+ and 8.x](prestashop/pay77/)
 - VirtueMart [VirtueMart 4](virtuemart/pay77/)
 

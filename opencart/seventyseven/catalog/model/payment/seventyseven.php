@@ -3,6 +3,7 @@ namespace Opencart\Catalog\Model\Extension\Seventyseven\Payment;
 
 require_once DIR_EXTENSION . 'seventyseven/system/library/seventyseven/client.php';
 
+require_once DIR_EXTENSION . 'seventyseven/system/library/seventyseven/InvoiceTerms.php';
 class Seventyseven extends \Opencart\System\Engine\Model {
 	private const MAX_RETURN_URL = 500;
 	private const MAX_BUTTON_URL = 250;
@@ -52,14 +53,27 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 	}
 
 	public function startPayment(array $order_info): array {
+        $id=(int)$order_info['order_id'];
+        $lock='pay77_create_'.$id;
+        if (!$this->db->query("SELECT GET_LOCK('$lock',0) ok")->row['ok']) return ['error'=>'Creation in progress'];
+        try {
+            return $this->createOnce($order_info);
+        } finally {
+            $this->db->query("SELECT RELEASE_LOCK('$lock')");
+        }
+    }
+
+    private function createOnce(array $order_info): array {
 		$expected = $this->expectedAmount($order_info);
 		$row = $this->getRowByOrderId((int)$order_info['order_id']);
 
-		if ($row && $row['uid'] !== '') {
+		if ($row && $row['uid']==='') return ['error'=>'Verify previous attempt before retrying'];
+        if ($row && $row['uid'] !== '') {
 			$reusable = $this->reusableInvoice($row, $expected);
 			if ($reusable) {
 				return ['payment_url' => $reusable['payment_url']];
-			}
+            }
+            return ['error'=>'Existing invoice requires reconciliation'];
 		}
 
 		if (!$row) {
@@ -69,22 +83,25 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 		}
 
 		$payload = $this->invoicePayload($order_info, $expected, $row['token']);
+		if (!$this->db->query("SHOW COLUMNS FROM `" . DB_PREFIX . "seventyseven_invoice` LIKE 'pay77_quote'")->num_rows) {
+			$this->db->query("ALTER TABLE `" . DB_PREFIX . "seventyseven_invoice` ADD `pay77_quote` VARCHAR(64) NOT NULL DEFAULT ''");
+		}
 		$result = $this->client()->createInvoice($payload);
 
 		if (!$result['ok']) {
 			$this->log('Invoice creation failed for order #' . $order_info['order_id'] . ': ' . $result['error']);
-			return ['error' => $result['error']];
+			return ['error'=>'Invoice creation failed', 'http'=>(int)$result['status'],'trace'=>$result['trace']??[]];
 		}
 
 		$invoice = $result['data']['invoice'] ?? null;
-		if (!is_array($invoice) || empty($invoice['id']) || empty($invoice['payment_url']) || !\Seventyseven\Client::isAbsoluteHttpUrl((string)$invoice['payment_url'])) {
-			$this->log('Unexpected create response for order #' . $order_info['order_id'] . ': ' . json_encode($result['data']));
+		if (!is_array($invoice) || empty($invoice['id']) || empty($invoice['payment_url']) || !\Seventyseven\Client::paymentUrl((string)$invoice['payment_url'])) {
+			$this->log('Unexpected create response for order #' . $order_info['order_id'] . ': ');
 			return ['error' => 'Unexpected response from 77 Pay'];
 		}
 
 		$uid = isset($invoice['uid']) ? (string)$invoice['uid'] : \Seventyseven\Client::uidFromInvoiceId((string)$invoice['id']);
 
-		$this->db->query("UPDATE `" . DB_PREFIX . "seventyseven_invoice` SET `uid` = '" . $this->db->escape($uid) . "', `invoice_id` = '" . $this->db->escape((string)$invoice['id']) . "', `payment_url` = '" . $this->db->escape((string)$invoice['payment_url']) . "', `expected_amount` = '" . (float)$expected['amount'] . "', `expected_currency` = '" . $this->db->escape($expected['currency']) . "', `last_status` = '" . $this->db->escape((string)($invoice['status'] ?? 'created')) . "', `date_modified` = NOW() WHERE `seventyseven_invoice_id` = '" . (int)$row['seventyseven_invoice_id'] . "'");
+		$this->db->query("UPDATE `" . DB_PREFIX . "seventyseven_invoice` SET `pay77_quote` = '" . $this->db->escape(\Pay77OcTerms::quote($payload, $invoice)) . "', `uid` = '" . $this->db->escape($uid) . "', `invoice_id` = '" . $this->db->escape((string)$invoice['id']) . "', `payment_url` = '" . $this->db->escape((string)$invoice['payment_url']) . "', `expected_amount` = '" . (float)$expected['amount'] . "', `expected_currency` = '" . $this->db->escape($expected['currency']) . "', `last_status` = '" . $this->db->escape((string)($invoice['status'] ?? 'created')) . "', `date_modified` = NOW() WHERE `seventyseven_invoice_id` = '" . (int)$row['seventyseven_invoice_id'] . "'");
 
 		return ['payment_url' => (string)$invoice['payment_url'], 'invoice_id' => (string)$invoice['id'], 'amount' => $expected['amount'], 'currency' => $expected['currency']];
 	}
@@ -101,7 +118,18 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 		}
 
 		$invoice = $result['data']['invoice'];
-		$this->applyInvoice($row, $invoice);
+		if (($invoice['uid']??'')!==$row['uid'] || ($invoice['id']??'')!==$row['invoice_id']
+            || (string)($invoice['merchant_invoice_id']??'')!==(string)$row['order_id']) return null;
+        $id=(int)$row['order_id'];
+        $lock='pay77_sync_'.$id;
+        if (!$this->db->query("SELECT GET_LOCK('$lock',5) ok")->row['ok']) return null;
+        try {
+            $fresh=$this->getRowByOrderId($id);
+            if (!$fresh || $fresh['uid']!==$row['uid']) return null;
+            if (!in_array($fresh['last_status'],['paid','review'],true)) $this->applyInvoice($fresh, $invoice);
+        } finally {
+            $this->db->query("SELECT RELEASE_LOCK('$lock')");
+        }
 
 		return $invoice;
 	}
@@ -136,11 +164,16 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 
 		if ($status === 'paid') {
 			if (!$is_paid) {
-				$mismatch = $this->amountMismatch($row, $invoice);
+				$current = $this->expectedAmount($order_info);
+                $mismatch = $current['currency']!==$row['expected_currency'] || abs((float)$current['amount']-(float)$row['expected_amount'])>0.000001
+                    || !str_starts_with((string)($order_info['payment_method']['code']??''),'seventyseven.')
+                    || !in_array($current_status,[0,$pending_status],true)
+                    ? 'Order changed. Review manually.' : $this->amountMismatch($row, $invoice);
 				if ($mismatch !== '') {
+                    $status='review';
 					$this->model_checkout_order->addHistory((int)$row['order_id'], (int)$this->config->get('payment_seventyseven_mismatch_status_id') ?: $pending_status, $mismatch, false);
 				} else {
-					$this->model_checkout_order->addHistory((int)$row['order_id'], $paid_status, sprintf('77 Pay invoice %s paid: %s %s received.', $invoice_id, (string)($invoice['amount'] ?? ''), (string)($invoice['currency_code'] ?? '')), true);
+					$this->model_checkout_order->addHistory((int)$row['order_id'], $paid_status, sprintf('77 Pay invoice %s paid: %s %s received.', $invoice_id, (string)($invoice['amount'] ?? ''), (string)($invoice['currency_code'] ?? '')), ($order_info['comment']??'')!=='77 Pay integration test');
 				}
 			}
 		} elseif (in_array($status, \Seventyseven\Client::EXPIRED_STATUSES, true)) {
@@ -197,7 +230,7 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 		}
 
 		$invoice = $result['data']['invoice'];
-		if (($invoice['status'] ?? '') !== 'created' || empty($invoice['payment_url']) || !\Seventyseven\Client::isAbsoluteHttpUrl((string)$invoice['payment_url'])) {
+		if (($invoice['status'] ?? '') !== 'created' || empty($invoice['payment_url']) || !\Seventyseven\Client::paymentUrl((string)$invoice['payment_url'])) {
 			return null;
 		}
 
@@ -210,7 +243,7 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 
 	private function expectedAmount(array $order_info): array {
 		$currency = strtoupper((string)$order_info['currency_code']);
-		$amount = $this->currency->format($order_info['total'], $order_info['currency_code'], $order_info['currency_value'], false);
+		$amount = defined('DIR_CATALOG') ? $order_info['total']*$order_info['currency_value'] : $this->currency->format($order_info['total'], $order_info['currency_code'], $order_info['currency_value'], false);
 
 		return [
 			'amount'   => number_format((float)$amount, 2, '.', ''),
@@ -221,13 +254,19 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 	private function invoicePayload(array $order_info, array $expected, string $token): array {
 		$store_name = html_entity_decode((string)$order_info['store_name'], ENT_QUOTES, 'UTF-8');
 		$title = sprintf('Order %s at %s', $order_info['order_id'], $store_name);
-		$description = $this->orderDescription((int)$order_info['order_id']);
+		$description = defined('DIR_CATALOG') ? '77 Pay integration test' : $this->orderDescription((int)$order_info['order_id']);
 
 		$language = (string)$this->config->get('config_language');
 		$success_url = $this->url->link('extension/seventyseven/payment/seventyseven.success', 'language=' . $language . '&order_id=' . (int)$order_info['order_id'] . '&token=' . $token, true);
 		$fail_url = $this->url->link('extension/seventyseven/payment/seventyseven.fail', 'language=' . $language . '&order_id=' . (int)$order_info['order_id'] . '&token=' . $token, true);
 
-		$payload = [
+		if (defined('DIR_CATALOG')) {
+            $base=HTTP_CATALOG.'index.php?route=extension/seventyseven/payment/seventyseven.';
+            $query='&order_id='.(int)$order_info['order_id'].'&token='.rawurlencode($token);
+            $success_url=$base.'success'.$query;
+            $fail_url=$base.'fail'.$query;
+        }
+        $payload = [
 			'merchant_invoice_id' => (string)$order_info['order_id'],
 			'title'               => ['en' => $title, 'ru' => $title],
 			'description'         => ['en' => $description, 'ru' => $description],
@@ -253,7 +292,9 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 			$payload['accepted_crypto'] = $accepted;
 		}
 
-		return $payload;
+		return \Pay77OcTerms::apply($payload, $this->config->get('payment_seventyseven_fee_payer'), $this->config->get('payment_seventyseven_invoice_title'), $this->config->get('payment_seventyseven_invoice_description'),
+            $order_info['order_id'], $store_name,
+            $this->config->get('payment_seventyseven_success_url'), $this->config->get('payment_seventyseven_fail_url'));
 	}
 
 	private function orderDescription(int $order_id): string {
@@ -269,11 +310,16 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 	}
 
 	private function amountMismatch(array $row, array $invoice): string {
+        $quote = $row['pay77_quote'] ?? '';
+        if ($quote !== '' || ($invoice['who_covers_fee'] ?? '') === 'user') {
+            return \Pay77OcTerms::matches($quote, $invoice, $row['expected_amount'], $row['expected_currency'])
+                ? '' : '77 Pay fee or total mismatch. Review the payment manually.';
+        }
 		$expected_amount = (float)$row['expected_amount'];
 		$expected_currency = strtoupper((string)$row['expected_currency']);
 
 		if ($expected_currency === '') {
-			return '';
+            return 'Missing currency';
 		}
 
 		$fiat_currency = strtoupper((string)($invoice['fiat_currency_code'] ?? ''));
@@ -281,10 +327,10 @@ class Seventyseven extends \Opencart\System\Engine\Model {
 		if ($fiat_currency === $expected_currency && isset($invoice['fiat_amount'])) {
 			$actual_amount = (float)$invoice['fiat_amount'];
 			$actual_currency = $fiat_currency;
-			$tolerance = 0.01;
+			$tolerance = 0.000001;
 		} else {
 			if (!isset($invoice['amount'])) {
-				return '';
+                return 'Missing amount';
 			}
 			$actual_amount = (float)$invoice['amount'];
 			$actual_currency = strtoupper((string)($invoice['currency_code'] ?? ''));

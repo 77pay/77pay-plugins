@@ -18,7 +18,7 @@
     <div class="card">
       <div class="card-header"><i class="fa-solid fa-pencil"></i> {{ text_edit }}</div>
       <div class="card-body">
-        <form id="form-payment" action="{{ save }}" method="post" data-oc-toggle="ajax">
+        <form id="form-payment" action="{{ save }}" method="post">
           <div class="row mb-3">
             <label class="col-sm-2 col-form-label">{{ entry_status }}</label>
             <div class="col-sm-10">
@@ -32,38 +32,107 @@
           <fieldset>
             <legend>{{ text_credentials }}</legend>
             <p class="text-muted">{{ text_credentials_help }}</p>
-            <div class="row mb-3">
-              <label for="input-api-base-url" class="col-sm-2 col-form-label">{{ entry_api_base_url }}</label>
-              <div class="col-sm-10">
-                <input type="text" name="payment_seventyseven_api_base_url" value="{{ payment_seventyseven_api_base_url }}" id="input-api-base-url" class="form-control"/>
-                <div class="form-text">{{ help_api_base_url }}</div>
-                <div id="error-api-base-url" class="invalid-feedback"></div>
-              </div>
-            </div>
             <div class="row mb-3 required">
               <label for="input-api-key" class="col-sm-2 col-form-label">{{ entry_api_key }}</label>
               <div class="col-sm-10">
-                <input type="password" name="payment_seventyseven_api_key" value="{{ payment_seventyseven_api_key }}" id="input-api-key" class="form-control" autocomplete="off"/>
+                <input type="password" name="payment_seventyseven_api_key" value="" autocomplete="new-password" placeholder="••••••••" id="input-api-key" class="form-control"/>
                 <div class="form-text">{{ help_api_key }}</div>
                 <div id="error-api-key" class="invalid-feedback"></div>
               </div>
             </div>
-            <div class="row mb-3">
+            <div class="row mb-3 required">
               <label for="input-public-key" class="col-sm-2 col-form-label">{{ entry_public_key }}</label>
               <div class="col-sm-10">
-                <textarea name="payment_seventyseven_public_key" id="input-public-key" rows="6" class="form-control font-monospace" placeholder="-----BEGIN PUBLIC KEY-----">{{ payment_seventyseven_public_key }}</textarea>
+                <textarea name="payment_seventyseven_public_key" id="input-public-key" rows="6" class="form-control font-monospace" placeholder="-----BEGIN PUBLIC KEY-----">{{ payment_seventyseven_public_key|e }}</textarea>
                 <div class="form-text">{{ help_public_key }}</div>
               </div>
             </div>
           </fieldset>
 
-          <fieldset>
-            <legend>{{ text_webhook }}</legend>
-            <p class="text-muted">{{ text_webhook_help|format('<code>' ~ webhook_url ~ '</code>')|raw }}</p>
-          </fieldset>
-
+          <div class="row mb-4"><div class="offset-sm-2 col-sm-10">
+            <button type="submit" class="btn btn-primary mb-3">Save changes</button>
+            <div class="border rounded p-3">
+              <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                <strong class="fs-5">77 Pay · Connection status</strong>
+                <span title="Save your current keys before testing"><button type="button" class="btn btn-primary" id="p77test" disabled>Test connection</button></span>
+              </div>
+              <div id="p77rows"></div>
+              <label for="p77url" class="form-label fw-bold mt-2">Webhook URL</label>
+              <div class="input-group"><input class="form-control" readonly id="p77url" value="{{ webhook_url|e }}"><button type="button" id="p77copy" class="btn btn-outline-primary">Copy URL</button></div>
+              <p class="form-text">Save this URL in the same 77 Pay merchant account. <a href="https://docs.77.me/" target="_blank" rel="noopener">Documentation ↗</a></p>
+              <hr>
+              <p>Test connection checks your saved keys and creates a real 1 USD order and invoice. An open test is reused. Payment is optional.</p>
+              <div id="p77last"></div>
+              <div id="p77msg" role="status" class="mt-2 text-break"></div>
+            </div>
+          </div></div>
+          <script>
+          (function(){
+            const el=id=>document.getElementById('p77'+id), form=document.getElementById('form-payment');
+            let state={{ p77state|raw }},busy=false,dirty=false;
+            function enable(){el('test').disabled=busy||dirty||!state.saved||!!state.blocked}
+            function draw(){
+              el('rows').replaceChildren();
+              for(const [name,value,fallback] of [['API connection',state.checked && 'Connected · '+state.checked+' UTC','Not checked'],['Webhook public key',state.bits && 'RSA · '+state.bits+' bits','Missing or invalid'],['Webhook',state.signed,'Waiting for a signed notification']]){
+                const row=document.createElement('div'), label=document.createElement('span');
+                row.className='d-flex justify-content-between flex-wrap gap-2 mb-2 align-items-center';
+                row.textContent=name;label.className='rounded px-2 py-1 fw-bold '+(value?'bg-success-subtle text-success':'bg-warning-subtle text-dark');
+                label.textContent=value||fallback;row.append(label);el('rows').append(row);
+              }
+              el('last').textContent=state.order?'Order #'+state.order+' · '+(state.complete?'Integration test complete':state.blocked?'Check this order in 77 Pay before retrying':state.status):'';
+              if(state.pay){
+                const a=document.createElement('a');a.href=state.pay;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btn-success my-2';
+                a.textContent='Pay test production invoice for 1 USD';
+                el('last').append(document.createElement('br'),a,document.createElement('br'),'Refresh this page one minute after payment.');
+              }
+              enable()
+            }
+            el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('url').value);el('copy').textContent='Copied'}catch{el('url').select();document.execCommand('copy')}};
+            function changed(){dirty=true;enable();el('msg').textContent='Save changes before testing.'}
+            form.addEventListener('input',changed);form.addEventListener('change',changed);
+            async function send(test){
+              if(busy)return;
+              busy=true;enable();
+              const msg=el('msg'),u=new URL(form.action,location.href);
+              msg.textContent=test?'Checking connection…':'Saving…';
+              const body=test?new URLSearchParams({create_test:'1',seen:String(state.order)}):new FormData(form);
+              if(test)u.searchParams.set('route','extension/seventyseven/payment/seventyseven.check');
+              try{
+                const r=await fetch(u.pathname+u.search,{method:'POST',body});
+                const x=await r.json();
+                if(x.state){state=x.state;draw()}
+                if(x.error)msg.textContent=typeof x.error==='string'?x.error:Object.values(x.error).join(' ');
+                else if(x.success)location.reload();
+                else msg.textContent='Connection checked.';
+              }catch{msg.textContent='Refresh and check the last order before retrying.'}
+              finally{busy=false;enable();msg.scrollIntoView({block:'nearest'})}
+            }
+            form.onsubmit=e=>{e.preventDefault();send(false)};
+            el('test').onclick=()=>send(true);draw();
+          })();
+          </script>
           <fieldset>
             <legend>{{ text_payment }}</legend>
+            <div class="row mb-3">
+              <label class="col-sm-2 col-form-label" for="input-fee">{{ entry_fee_payer }}</label>
+              <div class="col-sm-10"><select id="input-fee" name="payment_seventyseven_fee_payer" class="form-select"><option value="merchant">{{ text_merchant }}</option><option value="user"{% if payment_seventyseven_fee_payer == 'user' %} selected{% endif %}>{{ text_customer }}</option></select></div>
+            </div>
+            <div class="row mb-3">
+              <label class="col-sm-2 col-form-label" for="input-title-template">{{ entry_invoice_title }}</label>
+              <div class="col-sm-10"><input class="form-control" id="input-title-template" name="payment_seventyseven_invoice_title" value="{{ payment_seventyseven_invoice_title|escape('html_attr') }}"></div>
+            </div>
+            <div class="row mb-3">
+              <label class="col-sm-2 col-form-label" for="input-description-template">{{ entry_invoice_description }}</label>
+              <div class="col-sm-10"><textarea class="form-control" id="input-description-template" name="payment_seventyseven_invoice_description">{{ payment_seventyseven_invoice_description|escape }}</textarea><div class="form-text">{{ help_templates }}</div></div>
+            </div>
+            <div class="row mb-3">
+              <label class="col-sm-2 col-form-label" for="input-success_url">{{ entry_success_url }}</label>
+              <div class="col-sm-10"><input class="form-control" id="input-success_url" name="payment_seventyseven_success_url" value="{{ payment_seventyseven_success_url|escape('html_attr') }}"><div class="form-text">{{ help_success_url }}</div></div>
+            </div>
+            <div class="row mb-3">
+              <label class="col-sm-2 col-form-label" for="input-fail_url">{{ entry_fail_url }}</label>
+              <div class="col-sm-10"><input class="form-control" id="input-fail_url" name="payment_seventyseven_fail_url" value="{{ payment_seventyseven_fail_url|escape('html_attr') }}"><div class="form-text">{{ help_fail_url }}</div></div>
+            </div>
             <div class="row mb-3">
               <label for="input-accepted-crypto" class="col-sm-2 col-form-label">{{ entry_accepted_crypto }}</label>
               <div class="col-sm-10">

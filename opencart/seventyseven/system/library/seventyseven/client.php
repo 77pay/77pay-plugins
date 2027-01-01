@@ -2,12 +2,22 @@
 namespace Seventyseven;
 
 class Client {
-	const DEFAULT_BASE_URL = 'https://77.me/api';
-	const VERSION = '1.0.0';
+    public static function validPublicKey($value) {
+        $pem = trim((string)$value);
+        if (!function_exists('openssl_pkey_get_public') ||
+            !preg_match('~^-----BEGIN PUBLIC KEY-----\s+[A-Za-z0-9+/=\s]+\s+-----END PUBLIC KEY-----$~D', $pem)) {
+            return false;
+        }
+        $key = openssl_pkey_get_public($pem);
+        return $key && openssl_pkey_get_details($key)['type'] === OPENSSL_KEYTYPE_RSA;
+    }
+
+	const DEFAULT_BASE_URL = 'https://app.77.me/api';
+	const VERSION = '1.2.3';
 
 	const PENDING_STATUSES = ['created', 'trade_initiated', 'searching_transaction', 'awaiting_confirmation', 'awaiting_crypto_currency'];
 	const FAILED_STATUSES  = ['offer_not_found', 'trade_cancelled', 'init_trade_error', 'aml_fired'];
-	const EXPIRED_STATUSES = ['past_due'];
+	const EXPIRED_STATUSES = ['past_due','expired'];
 	const FALLBACK_CRYPTO  = ['USDT', 'BTC', 'ETH', 'TON', 'XMR', 'LTC', 'TRX', 'SOL', 'BNB', 'ZEC', 'USDC'];
 
 	private string $base_url;
@@ -17,7 +27,8 @@ class Client {
 
 	public function __construct(string $base_url, string $api_key, ?callable $logger = null, int $timeout = 30) {
 		$base_url = trim($base_url);
-		$this->base_url = rtrim($base_url !== '' ? $base_url : self::DEFAULT_BASE_URL, '/');
+		$this->base_url = self::DEFAULT_BASE_URL;
+        if ($this->base_url === 'https://77.me/api') $this->base_url = self::DEFAULT_BASE_URL;
 		$this->api_key = trim($api_key);
 		$this->logger = $logger;
 		$this->timeout = max(1, $timeout);
@@ -47,7 +58,11 @@ class Client {
 		return strpos($invoice_id, 'INV') === 0 ? substr($invoice_id, 3) : $invoice_id;
 	}
 
-	public static function isAbsoluteHttpUrl(string $url): bool {
+	public static function paymentUrl(string $url): bool {
+        return self::isAbsoluteHttpUrl($url) && preg_match('~^https://(?:[a-z0-9-]+\.)*77\.me/~i', $url);
+    }
+
+    public static function isAbsoluteHttpUrl(string $url): bool {
 		return filter_var($url, FILTER_VALIDATE_URL) !== false && in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true);
 	}
 
@@ -115,14 +130,14 @@ class Client {
 		$headers = [
 			'Accept: application/json',
 			'Content-Type: application/json',
-			'User-Agent: Seventyseven-OpenCart/' . self::VERSION,
+			'User-Agent: Pay77-OpenCart/' . self::VERSION,
 		];
 		if ($authenticated) {
 			$headers[] = 'X-API-KEY: ' . $this->api_key;
 		}
 
 		$encoded = $body !== null ? json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : null;
-		$this->log(sprintf('%s %s %s', $method, $url, (string)$encoded));
+		$this->log(sprintf('77 Pay API %s', $method));
 
 		$curl = curl_init($url);
 		curl_setopt_array($curl, [
@@ -136,7 +151,14 @@ class Client {
 			curl_setopt($curl, CURLOPT_POSTFIELDS, $encoded);
 		}
 
-		$raw = curl_exec($curl);
+		$trace = [];
+        curl_setopt($curl, CURLOPT_HEADERFUNCTION, static function ($ch, $header) use (&$trace) {
+            if (preg_match('/^(cf-ray|cf-mitigated|x-request-id|retry-after):\s*([a-z0-9._-]{1,90})\s*$/iD', $header, $m)) {
+                $trace[strtolower($m[1])] = $m[2];
+            }
+            return strlen($header);
+        });
+        $raw = curl_exec($curl);
 		$status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
 		$curl_error = curl_error($curl);
 		curl_close($curl);
@@ -148,10 +170,11 @@ class Client {
 
 		$data = json_decode((string)$raw, true);
 		$data = is_array($data) ? $data : [];
-		$this->log(sprintf('Response %d: %s', $status, (string)$raw));
+		$this->log(sprintf('Response %d', $status));
 
 		if ($status < 200 || $status >= 300) {
-			return ['ok' => false, 'status' => $status, 'data' => $data, 'error' => self::errorMessage($status, $data)];
+			$this->log('HTTP '.$status.' '.json_encode($trace));
+            return ['ok' => false, 'trace' => $trace, 'status' => $status, 'data' => $data, 'error' => self::errorMessage($status, $data)];
 		}
 
 		return ['ok' => true, 'status' => $status, 'data' => $data, 'error' => ''];
